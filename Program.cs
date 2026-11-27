@@ -25,10 +25,21 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 .AddDefaultTokenProviders(); // AddDefaultTokenProviders() çağrısı, Identity sistemine varsayılan token sağlayıcılarını ekler. Şifre sıfırlama, e-posta doğrulama ve iki faktörlü kimlik doğrulama gibi işlemler için gerekli tokenlerin oluşturulmasını ve yönetilmesini sağlar.
 // Add services to the container.
 
+// Yetkisiz erişimlerde yönlendirilecek Türkçe sayfalar
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/GirisYap";
+    options.LogoutPath = "/Hesap/CikisYap";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
+
 
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Uygulama ayağa kalkarken rolleri, Admin hesabını ve örnek verileri yükle
+await DbSeeder.TohumlaAsync(app.Services); // DbSeeder.TohumlaAsync(app.Services) çağrısı, uygulama başlatıldığında veritabanını başlangıç verileriyle doldurmak için kullanılan asenkron bir yöntemdir. Bu yöntem, rollerin oluşturulmasını, Admin kullanıcısının eklenmesini ve örnek klinik ve hizmetlerin veritabanına eklenmesini sağlar. Asenkron olarak çalışır ve veritabanı işlemlerini engellemeden gerçekleştirir.
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -41,7 +52,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthorization();
+app.UseAuthentication(); // Kullanıcı kimlik doğrulamasını etkinleştirir. Bu, kullanıcıların sisteme giriş yapmasını ve kimliklerini doğrulamasını sağlar. 
+app.UseAuthorization(); // Kullanıcı yetkilendirmesini etkinleştirir. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol eder ve yetkisiz erişimleri engeller.
 
 app.MapStaticAssets();
 
