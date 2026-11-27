@@ -1,6 +1,31 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Models.Entities;
+
 var builder = WebApplication.CreateBuilder(args);
 
+// PostgreSQL Veritabanı Bağlantısı (Şifre User Secrets üzerinden okunur)
+var baglantiDizesi = builder.Configuration.GetConnectionString("VarsayilanBaglanti")
+    ?? throw new InvalidOperationException("'VarsayilanBaglanti' bağlantı dizesi bulunamadı.");
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(baglantiDizesi)); // Npgsql kullanarak PostgreSQL veritabanına bağlanır. Şunu sağlar: veritabanı işlemleri için gerekli altyapıyı sağlar ve Entity Framework Core ile PostgreSQL arasında köprü görevi görür.
+
+// ASP.NET Core Identity ve Rol Yapılandırması
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+{
+    options.Password.RequireDigit = false; // Şifrelerde rakam gereksinimini devre dışı bırakır. Bu, kullanıcıların şifrelerinde rakam kullanmalarını zorunlu kılmaz ve daha basit şifreler oluşturulmasına olanak tanır.
+    options.Password.RequiredLength = 3; // Şifre uzunluğu gereksinimini 3 karakter olarak ayarlar. Bu, kullanıcıların daha kısa şifreler oluşturmasına olanak tanır.
+    options.Password.RequireNonAlphanumeric = false; //Şifrelerde özel karakter gereksinimini devre dışı bırakır. Bu, kullanıcıların şifrelerinde özel karakter kullanmalarını zorunlu kılmaz ve daha basit şifreler oluşturulmasına olanak tanır.
+    options.Password.RequireUppercase = false; // Şifrelerde büyük harf gereksinimini devre dışı bırakır. Bu, kullanıcıların şifrelerinde büyük harf kullanmalarını zorunlu kılmaz ve daha basit şifreler oluşturulmasına olanak tanır.
+    options.Password.RequireLowercase = false; // Şifrelerde küçük harf gereksinimini devre dışı bırakır. Bu, kullanıcıların şifrelerinde küçük harf kullanmalarını zorunlu kılmaz ve daha basit şifreler oluşturulmasına olanak tanır.
+})
+.AddEntityFrameworkStores<ApplicationDbContext>() // AddEntityFrameworkStores<ApplicationDbContext>() çağrısı, Identity sisteminin kullanıcı ve rol verilerini ApplicationDbContext üzerinden yönetmesini sağlar. Kullanıcı ve rol bilgilerini veritabanında saklamak ve yönetmek için gerekli altyapıyı sağlar.
+.AddDefaultTokenProviders(); // AddDefaultTokenProviders() çağrısı, Identity sistemine varsayılan token sağlayıcılarını ekler. Şifre sıfırlama, e-posta doğrulama ve iki faktörlü kimlik doğrulama gibi işlemler için gerekli tokenlerin oluşturulmasını ve yönetilmesini sağlar.
 // Add services to the container.
+
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -24,6 +49,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();
