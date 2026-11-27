@@ -1,5 +1,10 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.AspNetCore.Identity
+@using VeterinerKlinikSistemi.Models.Entities
+@inject UserManager<AppUser> UserManager // Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez; UserManager adlı servisi sayfada kullanıma hazırlar.
+
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,44 +12,88 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/VeterinerKlinikSistemi.styles.css" asp-append-version="true" />
 </head>
+
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VeterinerKlinikSistemi</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary border-bottom box-shadow mb-3">
+            <div class="container">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Veteriner Klinik Sistemi</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                @* <span class="nav-link text-warning fw-semibold">[Admin Paneli]</span> *@
+                                <a class="nav-link" asp-controller="Home" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link text-info fw-semibold">[Veteriner Paneli]</span>
+                            </li>
+                        }
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link text-light fw-semibold">[Hayvanlarım & Randevular]</span>
+                            </li>
+                        }
                     </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+                    <ul class="navbar-nav ms-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var aktifKullanici = await UserManager.GetUserAsync(User);
+                            <li class="nav-item d-flex align-items-center me-3 text-white">
+                                <span>Merhaba, <strong>@(aktifKullanici?.TamAd ?? User.Identity.Name)</strong></span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item me-2">
+                                <a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="GirisYap">Giriş
+                                    Yap</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="btn btn-light btn-sm text-primary fw-semibold" asp-controller="Hesap"
+                                       asp-action="KayitOl">Kayıt Ol</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
         <div class="container">
-            &copy; 2026 - VeterinerKlinikSistemi - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
+
+        <footer class="border-top footer text-muted mt-5 py-3">
+            <div class="container text-center">
+                © 2026 - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+            </div>
+        </footer>
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+
 </html>

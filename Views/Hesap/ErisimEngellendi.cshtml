@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="alert alert-danger shadow-sm p-4" role="alert">
+            <h3 class="alert-heading">Yetkisiz Erişim (403)</h3>
+            <p class="mb-3">Bu sayfayı görüntüleme veya bu işlemi gerçekleştirme yetkiniz bulunmamaktadır.</p>
+            <hr />
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-danger">Ana Sayfaya Dön</a>
+        </div>
+    </div>
+</div>
