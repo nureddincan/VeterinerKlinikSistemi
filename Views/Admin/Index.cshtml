@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Admin Yönetim Paneli";
+}
+
+<h2 class="mb-4">Admin Yönetim Paneli</h2>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title text-primary">Klinikler</h5>
+                <p class="display-6 fw-bold">@ViewBag.KlinikSayisi</p>
+                <p class="card-text text-muted">Şubeleri, adresleri ve çalışma saatlerini yönetin.</p>
+                <a asp-action="Klinikler" class="btn btn-primary">Klinikleri Yönet</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title text-success">Hizmetler & Tarifeler</h5>
+                <p class="display-6 fw-bold">@ViewBag.HizmetSayisi</p>
+                <p class="card-text text-muted">Muayene, aşı ve işlem süre/ücretlerini düzenleyin.</p>
+                <a asp-action="Hizmetler" class="btn btn-success">Hizmetleri Yönet</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-dark shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title text-dark">Veteriner Hekimler</h5>
+                <p class="display-6 fw-bold">@ViewBag.VeterinerSayisi</p>
+                <p class="card-text text-muted">Hekim profilleri, uzmanlıklar ve çalışma takvimleri.</p>
+                <a asp-action="Veterinerler" class="btn btn-dark">Hekimleri Yönet</a>
+            </div>
+        </div>
+    </div>
+</div>

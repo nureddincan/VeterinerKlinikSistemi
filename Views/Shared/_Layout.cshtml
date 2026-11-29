@@ -1,6 +1,9 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using VeterinerKlinikSistemi.Models.Entities
-@inject UserManager<AppUser> UserManager // Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez; UserManager adlı servisi sayfada kullanıma hazırlar.
+@inject UserManager<AppUser> UserManager
+@* Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini
+Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez; 
+UserManager adlı servisi sayfada kullanıma hazırlar. *@
 
 <!DOCTYPE html>
 <html lang="en">
@@ -29,71 +32,86 @@
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
-                            <li class="nav-item">
-                                @* <span class="nav-link text-warning fw-semibold">[Admin Paneli]</span> *@
-                                <a class="nav-link" asp-controller="Home" asp-action="Index">Admin Paneli</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Veteriner"))
-                        {
-                            <li class="nav-item">
-                                <span class="nav-link text-info fw-semibold">[Veteriner Paneli]</span>
-                            </li>
-                        }
-                        @if (User.IsInRole("Uye"))
-                        {
-                            <li class="nav-item">
-                                <span class="nav-link text-light fw-semibold">[Hayvanlarım & Randevular]</span>
-                            </li>
-                        }
-                    </ul>
-
-                    <ul class="navbar-nav ms-auto">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            var aktifKullanici = await UserManager.GetUserAsync(User);
-                            <li class="nav-item d-flex align-items-center me-3 text-white">
-                                <span>Merhaba, <strong>@(aktifKullanici?.TamAd ?? User.Identity.Name)</strong></span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item me-2">
-                                <a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="GirisYap">Giriş
-                                    Yap</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-warning fw-semibold" href="#" role="button"
+                                   data-bs-toggle="dropdown">
+                                    Admin Paneli
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Yönetim Özeti</a>
+                                    </li>
+                                    <li>
+                                        <hr class="dropdown-divider" />
+                                    </li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Klinikler">Klinikler</a>
+                                    </li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Hizmetler">Hizmetler</a>
+                                    </li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Veterinerler">Veteriner
+                                        Hekimler</a></li>
+                                    </ul>
                                 </li>
+                            }
+                            @if (User.IsInRole("Veteriner"))
+                            {
                                 <li class="nav-item">
-                                    <a class="btn btn-light btn-sm text-primary fw-semibold" asp-controller="Hesap"
-                                       asp-action="KayitOl">Kayıt Ol</a>
+                                    <span class="nav-link text-info fw-semibold">[Veteriner Paneli]</span>
+                                </li>
+                            }
+                            @if (User.IsInRole("Uye"))
+                            {
+                                <li class="nav-item">
+                                    <span class="nav-link text-light fw-semibold">[Hayvanlarım & Randevular]</span>
                                 </li>
                             }
                         </ul>
+
+                        <ul class="navbar-nav ms-auto">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                var aktifKullanici = await UserManager.GetUserAsync(User);
+                                <li class="nav-item d-flex align-items-center me-3 text-white">
+                                    <span>Merhaba, <strong>@(aktifKullanici?.TamAd ?? User.Identity.Name)</strong></span>
+                                </li>
+                                <li class="nav-item">
+                                    <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item me-2">
+                                    <a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="GirisYap">Giriş
+                                        Yap</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="btn btn-light btn-sm text-primary fw-semibold" asp-controller="Hesap"
+                                           asp-action="KayitOl">Kayıt Ol</a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
                     </div>
-                </div>
-            </nav>
-        </header>
+                </nav>
+            </header>
 
-        <div class="container">
-            <main role="main" class="pb-3">
-                @RenderBody()
-            </main>
-        </div>
-
-        <footer class="border-top footer text-muted mt-5 py-3">
-            <div class="container text-center">
-                © 2026 - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+            <div class="container">
+                <main role="main" class="pb-3">
+                    @RenderBody()
+                </main>
             </div>
-        </footer>
 
-        <script src="~/lib/jquery/dist/jquery.min.js"></script>
-        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="~/js/site.js" asp-append-version="true"></script>
-        @await RenderSectionAsync("Scripts", required: false)
-    </body>
+            <footer class="border-top footer text-muted mt-5 py-3">
+                <div class="container text-center">
+                    © 2026 - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+                </div>
+            </footer>
 
-</html>
+            <script src="~/lib/jquery/dist/jquery.min.js"></script>
+            <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+            <script src="~/js/site.js" asp-append-version="true"></script>
+            @await RenderSectionAsync("Scripts", required: false)
+        </body>
+
+    </html>

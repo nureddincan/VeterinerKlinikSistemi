@@ -33,8 +33,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
 });
 
-
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService, VeterinerKlinikSistemi.Services.KlinikYonetimService>();
 
 var app = builder.Build();
 

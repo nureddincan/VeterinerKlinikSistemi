@@ -1,0 +1,125 @@
+@model VeterinerKlinikSistemi.Models.ViewModels.VeterinerOlusturViewModel
+@using VeterinerKlinikSistemi.Models.Entities
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
+    var tumHizmetler = ViewBag.TumHizmetler as List<Hizmet> ?? new List<Hizmet>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Yeni Veteriner Hekim Kaydı</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="VeterinerEkle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Ad" class="form-label"></label>
+                            <input asp-for="Ad" class="form-control" />
+                            <span asp-validation-for="Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Soyad" class="form-label"></label>
+                            <input asp-for="Soyad" class="form-control" />
+                            <span asp-validation-for="Soyad" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="hekim@sakarya.edu.tr" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Parola" class="form-label"></label>
+                            <input asp-for="Parola" class="form-control" value="sau" />
+                            <span asp-validation-for="Parola" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="KlinikId" class="form-label"></label>
+                            <select asp-for="KlinikId" asp-items="ViewBag.Klinikler" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="UzmanlikAlani" class="form-label"></label>
+                            <input asp-for="UzmanlikAlani" class="form-control"
+                                   placeholder="Örn: Cerrahi ve Ortopedi" />
+                            <span asp-validation-for="UzmanlikAlani" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Verebildiği Hizmetler (Seçilen Kliniğe Ait Hizmetler
+                            Eşleştirilir)</label>
+                            <div class="border rounded p-3 bg-light">
+                                @foreach (var hizmet in tumHizmetler)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="SeciliHizmetIdler"
+                                               value="@hizmet.Id" id="hizmet_@hizmet.Id"
+                                        @(Model.SeciliHizmetIdler.Contains(hizmet.Id) ? "checked" : "") />
+                                        <label class="form-check-label" for="hizmet_@hizmet.Id">
+                                            <strong>@hizmet.Ad</strong> (@hizmet.Klinik?.Ad - @hizmet.SureDakika dk /
+                                            @hizmet.Ucret.ToString("C2"))
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Haftalık Çalışma Saatleri</label>
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Gün</th>
+                                        <th class="text-center">Çalışıyor mu?</th>
+                                        <th>Başlangıç</th>
+                                        <th>Bitiş</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.CalismaSaatleri.Count; i++)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input type="hidden" asp-for="CalismaSaatleri[i].Gun" />
+                                                <input type="hidden" asp-for="CalismaSaatleri[i].GunAdi" />
+                                                @Model.CalismaSaatleri[i].GunAdi
+                                            </td>
+                                            <td class="text-center">
+                                                <input asp-for="CalismaSaatleri[i].CalisiyorMu" class="form-check-input" />
+                                            </td>
+                                            <td>
+                                                <input asp-for="CalismaSaatleri[i].BaslangicSaati" type="time"
+                                                       class="form-control form-control-sm" />
+                                            </td>
+                                            <td>
+                                                <input asp-for="CalismaSaatleri[i].BitisSaati" type="time"
+                                                       class="form-control form-control-sm" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Veterinerler" class="btn btn-secondary">İptal</a>
+                            <button type="submit" class="btn btn-dark">Veteriner Hekimi Kaydet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }

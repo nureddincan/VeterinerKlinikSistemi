@@ -1,0 +1,61 @@
+@model List<VeterinerKlinikSistemi.Models.Entities.VeterinerHekim>
+@{
+    ViewData["Title"] = "Veteriner Hekim Yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Veteriner Hekimler</h2>
+    <a asp-action="VeterinerEkle" class="btn btn-dark">+ Yeni Veteriner Hekim Ekle</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Ad Soyad</th>
+                <th>E-posta</th>
+                <th>Klinik</th>
+                <th>Uzmanlık Alanı</th>
+                <th>Verebildiği Hizmetler</th>
+                <th>Çalışma Günleri</th>
+                <th style="width: 180px;">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var vet in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">Vet. Hek. @vet.Ad @vet.Soyad</td>
+                    <td>@vet.AppUser?.Email</td>
+                    <td>@vet.Klinik?.Ad</td>
+                    <td>@vet.UzmanlikAlani</td>
+                    <td>
+                        @foreach (var h in vet.VerebildigiHizmetler)
+                        {
+                            <span class="badge bg-success me-1">@h.Ad</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge bg-info text-dark">@vet.MusaitlikSaatleri.Count Gün Aktif</span>
+                    </td>
+                    <td>
+                        <a asp-action="VeterinerDuzenle" asp-route-id="@vet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <form asp-action="VeterinerSil" asp-route-id="@vet.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu veteriner hekimi ve kullanıcı hesabını silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
