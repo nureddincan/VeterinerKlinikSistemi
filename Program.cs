@@ -36,6 +36,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService, VeterinerKlinikSistemi.Services.KlinikYonetimService>();
+builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, VeterinerKlinikSistemi.Services.HayvanService>();
 
 var app = builder.Build();
 

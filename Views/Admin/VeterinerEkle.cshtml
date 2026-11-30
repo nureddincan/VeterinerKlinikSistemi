@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
     var tumHizmetler = ViewBag.TumHizmetler as List<Hizmet> ?? new List<Hizmet>();
+    @* as List<Hizmet>: “Bu veri Hizmet listesiyse onu kullan” demek. *@
+    @* ?? new List<Hizmet>(): Veri yoksa null yerine boş liste kullan demek. Böylece aşağıdaki foreach güvenle çalışır. *@
 }
 
 <div class="row justify-content-center">

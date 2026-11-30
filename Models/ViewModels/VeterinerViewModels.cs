@@ -1,14 +1,14 @@
-using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations; // Veri doğrulama ve model özelliklerini kullanmak için gerekli olan namespace'i ekler. Bu, model sınıflarında [Required], [StringLength], [EmailAddress] gibi veri doğrulama özniteliklerini kullanmamızı sağlar.
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
     public class GunlukMusaitlikItem
     {
-        public DayOfWeek Gun { get; set; }
-        public string GunAdi { get; set; } = string.Empty;
-        public bool CalisiyorMu { get; set; }
-        public TimeOnly BaslangicSaati { get; set; } = new TimeOnly(9, 0);
-        public TimeOnly BitisSaati { get; set; } = new TimeOnly(17, 0);
+        public DayOfWeek Gun { get; set; } // Haftanın gününü temsil eden bir enum türüdür. DayOfWeek enum'u, haftanın günlerini (Pazartesi, Salı, Çarşamba, Perşembe, Cuma, Cumartesi, Pazar) temsil eder ve bu sayede hangi günün temsil edildiğini belirlemek için kullanılır.
+        public string GunAdi { get; set; } = string.Empty; // Günün adını temsil eden bir string türüdür. Bu, kullanıcı arayüzünde günün adını göstermek için kullanılır. Başlangıçta boş bir string ile başlatılır.
+        public bool CalisiyorMu { get; set; } // Veteriner hekimin o gün çalışıp çalışmadığını belirten bir boolean türüdür. true ise veteriner o gün çalışıyor, false ise çalışmıyor demektir.
+        public TimeOnly BaslangicSaati { get; set; } = new TimeOnly(9, 0); // Veteriner hekimin o gün için çalışma başlangıç saatini temsil eden bir TimeOnly türüdür. TimeOnly, sadece saat ve dakika bilgisi tutar. Başlangıçta 09:00 olarak ayarlanmıştır.
+        public TimeOnly BitisSaati { get; set; } = new TimeOnly(17, 0); // Veteriner hekimin o gün için çalışma bitiş saatini temsil eden bir TimeOnly türüdür. TimeOnly, sadece saat ve dakika bilgisi tutar. Başlangıçta 17:00 olarak ayarlanmıştır.
     }
 
     public class VeterinerOlusturViewModel

@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Identity; // Veteriner hekim oluşturma ve silme işl
 using Microsoft.EntityFrameworkCore; // Entity Framework Core kullanarak veritabanı işlemlerini gerçekleştireceğiz.
 using VeterinerKlinikSistemi.Data; // ApplicationDbContext sınıfını kullanabilmek için VeterinerKlinikSistemi.Data namespace'ini ekledik.
 using VeterinerKlinikSistemi.Models.Entities; // Klinik, Hizmet, VeterinerHekim ve HekimMusaitlik gibi entity sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.Entities namespace'ini ekledik.
-using VeterinerKlinikSistemi.Models.ViewModels; // VeterinerOlusturViewModel ve VeterinerDuzenleViewModel gibi view model sınıflarını kullanabilmek için    VeterinerKlinikSistemi.Models.ViewModels namespace'ini ekledik. 
+using VeterinerKlinikSistemi.Models.ViewModels; // VeterinerOlusturViewModel ve VeterinerDuzenleViewModel gibi view model sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.ViewModels namespace'ini ekledik. 
 
-namespace VeterinerKlinikSistemi.Services
+namespace VeterinerKlinikSistemi.Services //
 {
     public class KlinikYonetimService : IKlinikYonetimService
     {
@@ -43,8 +43,8 @@ namespace VeterinerKlinikSistemi.Services
                 return (false, "Açılış saati kapanış saatinden önce olmalıdır.");
             }
 
-            _context.Klinikler.Add(klinik);
-            await _context.SaveChangesAsync();
+            _context.Klinikler.Add(klinik); // Yeni klinik kaydını veritabanına ekler. Bu, DbSet<Klinik> üzerinden Klinik tablosuna yeni bir kayıt eklemeyi sağlar.
+            await _context.SaveChangesAsync(); // Veritabanına ekleme işlemini kaydeder. Bu, yeni klinik kaydının veritabanına yazılmasını sağlar.
             return (true, "Klinik başarıyla eklendi.");
         }
 

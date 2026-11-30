@@ -1,0 +1,152 @@
+@model VeterinerKlinikSistemi.Models.Entities.EvcilHayvan
+@using VeterinerKlinikSistemi.Models.ViewModels
+@{
+    ViewData["Title"] = $"{Model.Ad} - Aşı Takvimi";
+    var asiForm = ViewBag.YeniAsiModel as GecmisAsiBeyaniViewModel ?? new GecmisAsiBeyaniViewModel
+    {
+        EvcilHayvanId =
+Model.Id
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Ad (@Model.Tur - @Model.Irk)</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Hayvanlarıma Dön</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<div class="row g-4">
+    <!-- Sol Sütun: Hayvan Kartı ve Geçmiş Aşı Beyanı Formu -->
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4">
+            @if (!string.IsNullOrEmpty(Model.FotoUrl))
+            {
+                <img src="@Model.FotoUrl" class="card-img-top" alt="@Model.Ad"
+                     style="max-height: 220px; object-fit: cover;" />
+            }
+            <div class="card-body">
+                <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.DogumTarihi.ToString("dd.MM.yyyy")</p>
+                <p class="mb-0"><strong>Güncel Kilo:</strong> @Model.Kilo kg</p>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0">+ Geçmiş Aşı Beyanı Ekle</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Daha önce farklı kliniklerde yapılan aşıları buradan ekleyebilirsiniz. Kliniğimizde yapılan aşılar
+                    ve sonraki doz tarihleri hekiminiz tarafından resmi olarak işlenir.
+                </p>
+                <form asp-action="AsiEkle" method="post">
+                    <input type="hidden" name="EvcilHayvanId" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Aşı Adı</label>
+                        <input name="AsiAdi" class="form-control" required placeholder="Örn: Kuduz Aşısı, Karma Aşı" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Yapıldığı Tarih</label>
+                        <input name="YapildigiTarih" type="date" class="form-control"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               value="@asiForm.YapildigiTarih.ToString("yyyy-MM-dd")" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Beyanı Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Sütun: Aşı Geçmişi Tablosu -->
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Dijital Aşı Karnesi ve Takvimi</h5>
+            </div>
+            <div class="card-body">
+                @if (!Model.AsiKayitlari.Any())
+                {
+                    <p class="text-muted mb-0">Bu evcil hayvan için henüz aşı kaydı bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Aşı Adı</th>
+                                    <th>Yapıldığı Tarih</th>
+                                    <th>Sonraki Doz</th>
+                                    <th>Kaynak</th>
+                                    <th>Durum</th>
+                                    <th style="width: 100px;">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var asi in Model.AsiKayitlari)
+                                {
+                                    var bugun = DateOnly.FromDateTime(DateTime.Today);
+                                    <tr>
+                                        <td class="fw-semibold">@asi.AsiAdi</td>
+                                        <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                        <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                                        <td>
+                                            @if (asi.VeterinerOnayliMi)
+                                            {
+                                                <span class="badge bg-primary">Klinik Onaylı</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-info text-dark">Sahip Beyanı</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!asi.SonrakiDozTarihi.HasValue)
+                                            {
+                                                <span class="badge bg-secondary">Tek Doz</span>
+                                            }
+                                            else if (asi.SonrakiDozTarihi.Value < bugun)
+                                            {
+                                                <span class="badge bg-danger">Gecikmiş</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">Planlandı</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!asi.VeterinerOnayliMi)
+                                            {
+                                                <form asp-action="AsiSil" method="post"
+                                                      onsubmit="return confirm('Bu aşı beyanını silmek istediğinize emin misiniz?');">
+                                                    <input type="hidden" name="id" value="@asi.Id" />
+                                                    <input type="hidden" name="hayvanId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">Resmi Kayıt</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

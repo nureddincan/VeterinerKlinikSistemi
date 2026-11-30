@@ -262,6 +262,9 @@ namespace VeterinerKlinikSistemi.Migrations
                     b.Property<DateOnly?>("SonrakiDozTarihi")
                         .HasColumnType("date");
 
+                    b.Property<bool>("VeterinerOnayliMi")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly>("YapildigiTarih")
                         .HasColumnType("date");
 

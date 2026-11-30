@@ -50,6 +50,7 @@ Veritabanı, aşağıdaki 30 temel iş kuralına sadık kalınarak tasarlanmış
 </details>
 
 ## 🗂️ İlişkisel Şema (Metinsel Gösterim)
+
 ```text
 1. AspNetUsers(**Id: varchar**, Ad: varchar, Soyad: varchar, Email: varchar, UserName: varchar, PhoneNumber: varchar, PasswordHash: text)
 2. AspNetRoles(**Id: varchar**, Name: varchar)
@@ -60,7 +61,7 @@ Veritabanı, aşağıdaki 30 temel iş kuralına sadık kalınarak tasarlanmış
 7. VeterinerHizmetler(**VerebildigiHizmetlerId: int [FK -> Hizmetler.Id]**, **VeterinerHekimlerId: int [FK -> VeterinerHekimler.Id]**)
 8. HekimMusaitlikleri(**Id: int**, Gun: int, BaslangicSaati: time, BitisSaati: time, VeterinerHekimId: int [FK -> VeterinerHekimler.Id])
 9. EvcilHayvanlar(**Id: int**, Ad: varchar, Tur: varchar, Irk: varchar, DogumTarihi: date, Kilo: decimal, FotoUrl: varchar, SahipId: varchar [FK -> AspNetUsers.Id])
-10. AsiKayitlari(**Id: int**, AsiAdi: varchar, YapildigiTarih: date, SonrakiDozTarihi: date, EvcilHayvanId: int [FK -> EvcilHayvanlar.Id])
+10. AsiKayitlari(**Id: int**, AsiAdi: varchar, YapildigiTarih: date, SonrakiDozTarihi: date, VeterinerOnayliMi: bool EvcilHayvanId: int [FK -> EvcilHayvanlar.Id])
 11. Randevular(**Id: int**, RandevuBaslangic: timestamptz, RandevuBitis: timestamptz, Durum: int, Ucret: decimal, SureDakika: int, MuayeneNotu: varchar, EvcilHayvanId: int [FK -> EvcilHayvanlar.Id], HizmetId: int [FK -> Hizmetler.Id], VeterinerHekimId: int [FK -> VeterinerHekimler.Id])
 ```
 

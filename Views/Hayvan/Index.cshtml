@@ -1,0 +1,84 @@
+@model List<VeterinerKlinikSistemi.Models.Entities.EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Evcil Hayvanlarım</h2>
+    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz kayıtlı evcil hayvanınız bulunmuyor. Randevu oluşturabilmek için önce evcil hayvanınızı ekleyin.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var hayvan in Model)
+        {
+            var yaklasanAsi = hayvan.AsiKayitlari
+                .Where(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= DateOnly.FromDateTime(DateTime.Today))
+                .OrderBy(a => a.SonrakiDozTarihi)
+                .FirstOrDefault();
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100">
+                    @if (!string.IsNullOrEmpty(hayvan.FotoUrl))
+                    {
+                        <img src="@hayvan.FotoUrl" class="card-img-top" alt="@hayvan.Ad"
+                             style="height: 220px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 220px;">
+                            <span>Fotoğraf Yok (@hayvan.Tur)</span>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title mb-0">@hayvan.Ad</h5>
+                            <span class="badge bg-secondary">@hayvan.Tur</span>
+                        </div>
+                        <p class="card-text small text-muted mb-2">
+                            <strong>Irk:</strong> @hayvan.Irk <br />
+                            <strong>Doğum Tarihi:</strong> @hayvan.DogumTarihi.ToString("dd.MM.yyyy") <br />
+                            <strong>Kilo:</strong> @hayvan.Kilo kg
+                        </p>
+
+                        @if (yaklasanAsi != null)
+                        {
+                            <div class="alert alert-warning py-1 px-2 small mb-0">
+                                <strong>Yaklaşan Aşı:</strong> @yaklasanAsi.AsiAdi
+                                (@yaklasanAsi.SonrakiDozTarihi?.ToString("dd.MM.yyyy"))
+                            </div>
+                        }
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <a asp-action="Detay" asp-route-id="@hayvan.Id" class="btn btn-sm btn-outline-primary">
+                            Aşı Takvimi (@hayvan.AsiKayitlari.Count)
+                        </a>
+                        <div>
+                            <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                            <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('@hayvan.Ad isimli kaydı silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

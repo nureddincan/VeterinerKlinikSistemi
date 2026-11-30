@@ -13,6 +13,10 @@ namespace VeterinerKlinikSistemi.Models.Entities
         public DateOnly YapildigiTarih { get; set; }
         public DateOnly? SonrakiDozTarihi { get; set; }
 
+        // true: Veteriner hekim tarafından eklendi (Klinik Onaylı)
+        // false: Hayvan sahibi tarafından geçmiş beyanı olarak eklendi (Sahip Beyanı)
+        public bool VeterinerOnayliMi { get; set; } = false;
+
         public int EvcilHayvanId { get; set; }
         public EvcilHayvan? EvcilHayvan { get; set; }
     }

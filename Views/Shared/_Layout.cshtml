@@ -61,7 +61,8 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
                             @if (User.IsInRole("Uye"))
                             {
                                 <li class="nav-item">
-                                    <span class="nav-link text-light fw-semibold">[Hayvanlarım & Randevular]</span>
+                                    <a class="nav-link text-light fw-semibold" asp-controller="Hayvan"
+                                       asp-action="Index">Hayvanlarım & Aşı Takvimi</a>
                                 </li>
                             }
                         </ul>
