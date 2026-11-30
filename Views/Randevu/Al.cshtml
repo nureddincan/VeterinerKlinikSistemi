@@ -1,0 +1,194 @@
+@model VeterinerKlinikSistemi.Models.ViewModels.RandevuOlusturViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Yeni Veteriner Randevusu Oluştur</h5>
+                <a asp-action="Index" class="btn btn-sm btn-light">Randevularım</a>
+            </div>
+            <div class="card-body">
+                <form asp-action="Al" method="post" id="randevuForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+                            <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select">
+                                <option value="">-- Evcil Hayvan Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="KlinikId" class="form-label fw-semibold"></label>
+                            <select asp-for="KlinikId" asp-items="ViewBag.Klinikler" class="form-select"
+                                    id="klinikSelect">
+                                <option value="">-- Klinik Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="KlinikId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="HizmetId" class="form-label fw-semibold"></label>
+                            <select asp-for="HizmetId" class="form-select" id="hizmetSelect" disabled>
+                                <option value="">-- Önce Klinik Seçiniz --</option>
+                            </select>
+                            <div id="hizmetBilgiBadge" class="mt-1 small text-primary fw-semibold"></div>
+                            <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="VeterinerHekimId" class="form-label fw-semibold"></label>
+                            <select asp-for="VeterinerHekimId" class="form-select" id="hekimSelect" disabled>
+                                <option value="">-- Önce Hizmet Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="VeterinerHekimId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                            <input asp-for="Tarih" type="date" class="form-control" id="tarihInput"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="Tarih" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Uygun Randevu Saatleri</label>
+                            <input type="hidden" asp-for="BaslangicSaati" id="baslangicSaatiInput" />
+                            <div id="saatSlotAlani" class="p-3 border rounded bg-light text-muted">
+                                Saat dilimlerini görmek için klinik, hizmet, veteriner hekim ve tarih seçiniz.
+                            </div>
+                            <span asp-validation-for="BaslangicSaati" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success px-4" id="kaydetBtn" disabled>
+                            Randevuyu Onayla
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const klinikSelect = document.getElementById('klinikSelect');
+        const hizmetSelect = document.getElementById('hizmetSelect');
+        const hekimSelect = document.getElementById('hekimSelect');
+        const tarihInput = document.getElementById('tarihInput');
+        const slotAlani = document.getElementById('saatSlotAlani');
+        const saatInput = document.getElementById('baslangicSaatiInput');
+        const kaydetBtn = document.getElementById('kaydetBtn');
+        const hizmetBadge = document.getElementById('hizmetBilgiBadge');
+
+        let hizmetCache = [];
+
+        klinikSelect.addEventListener('change', async function () {
+            const klinikId = this.value;
+            hizmetSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+            hizmetSelect.disabled = true;
+            hekimSelect.innerHTML = '<option value="">-- Önce Hizmet Seçiniz --</option>';
+            hekimSelect.disabled = true;
+            hizmetBadge.textContent = '';
+            slotAlani.innerHTML = 'Klinik seçildi, şimdi hizmet ve hekim seçiniz.';
+            kaydetBtn.disabled = true;
+
+            if (!klinikId) return;
+
+            const res = await fetch(`/Randevu/KliniginHizmetleri?klinikId=${klinikId}`);
+            hizmetCache = await res.json();
+
+            hizmetSelect.innerHTML = '<option value="">-- Hizmet Seçiniz --</option>';
+            hizmetCache.forEach(h => {
+                hizmetSelect.innerHTML += `<option value="${h.id}">${h.ad} (${h.sureDakika} dk - ${h.ucret} ₺)</option>`;
+            });
+            hizmetSelect.disabled = false;
+        });
+
+        hizmetSelect.addEventListener('change', async function () {
+            const klinikId = klinikSelect.value;
+            const hizmetId = this.value;
+            hekimSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+            hekimSelect.disabled = true;
+            kaydetBtn.disabled = true;
+
+            const seciliHizmet = hizmetCache.find(h => h.id == hizmetId);
+            hizmetBadge.textContent = seciliHizmet
+                ? `İşlem Süresi: ${seciliHizmet.sureDakika} dakika | Ücret: ${seciliHizmet.ucret} ₺`
+                : '';
+
+            if (!hizmetId) return;
+
+            const res = await fetch(`/Randevu/HizmetinHekimleri?klinikId=${klinikId}&hizmetId=${hizmetId}`);
+            const hekimler = await res.json();
+
+            hekimSelect.innerHTML = '<option value="">-- Veteriner Hekim Seçiniz --</option>';
+            hekimler.forEach(v => {
+                hekimSelect.innerHTML += `<option value="${v.id}">${v.adSoyad} (${v.uzmanlik})</option>`;
+            });
+            hekimSelect.disabled = false;
+        });
+
+        hekimSelect.addEventListener('change', saatleriYukle);
+        tarihInput.addEventListener('change', saatleriYukle);
+
+        async function saatleriYukle() {
+            const hekimId = hekimSelect.value;
+            const hizmetId = hizmetSelect.value;
+            const tarih = tarihInput.value;
+
+            saatInput.value = '';
+            kaydetBtn.disabled = true;
+
+            if (!hekimId || !hizmetId || !tarih) return;
+
+            slotAlani.innerHTML = '<span class="text-primary">Uygun saatler hesaplanıyor...</span>';
+
+            const res = await fetch(`/Randevu/UygunSaatler?veterinerHekimId=${hekimId}&hizmetId=${hizmetId}&tarih=${tarih}`);
+            const data = await res.json();
+
+            if (!data.saatler || data.saatler.length === 0) {
+                slotAlani.innerHTML = `<div class="text-danger fw-semibold">${data.mesaj}</div>`;
+                return;
+            }
+
+            let html = '<div class="d-flex flex-wrap gap-2">';
+            data.saatler.forEach(slot => {
+                if (slot.musaitMi) {
+                    html += `<button type="button" class="btn btn-outline-primary slot-btn" data-saat="${slot.baslangic}">
+                                    ${slot.baslangic} - ${slot.bitis}
+                                 </button>`;
+                } else {
+                    html += `<button type="button" class="btn btn-outline-secondary" disabled title="Dolu veya geçmiş saat">
+                                    <del>${slot.baslangic}</del>
+                                 </button>`;
+                }
+            });
+            html += '</div>';
+
+            if (!data.basarili) {
+                html += `<div class="text-danger small mt-2">${data.mesaj}</div>`;
+            }
+
+            slotAlani.innerHTML = html;
+
+            document.querySelectorAll('.slot-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active', 'btn-primary'));
+                    this.classList.add('active', 'btn-primary');
+                    saatInput.value = this.dataset.saat;
+                    kaydetBtn.disabled = false;
+                });
+            });
+        }
+    </script>
+}

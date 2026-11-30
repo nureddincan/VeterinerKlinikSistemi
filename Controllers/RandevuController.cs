@@ -1,0 +1,134 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Models.ViewModels;
+using VeterinerKlinikSistemi.Services;
+
+namespace VeterinerKlinikSistemi.Controllers
+{
+    [Authorize(Roles = "Uye")]
+    public class RandevuController : Controller
+    {
+        private readonly IRandevuService _randevuService;
+        private readonly IHayvanService _hayvanService;
+        private readonly IKlinikYonetimService _klinikService;
+        private readonly UserManager<AppUser> _userManager;
+
+        public RandevuController(
+            IRandevuService randevuService,
+            IHayvanService hayvanService,
+            IKlinikYonetimService klinikService,
+            UserManager<AppUser> userManager)
+        {
+            _randevuService = randevuService;
+            _hayvanService = hayvanService;
+            _klinikService = klinikService;
+            _userManager = userManager;
+        }
+
+        private string AktifKullaniciId() => _userManager.GetUserId(User)!;
+
+        // Üyenin Tüm Randevuları
+        public async Task<IActionResult> Index()
+        {
+            var randevular = await _randevuService.UyeninRandevulariniGetirAsync(AktifKullaniciId());
+            return View(randevular);
+        }
+
+        // Randevu Alma Ekranı
+        [HttpGet]
+        public async Task<IActionResult> Al()
+        {
+            var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
+            if (!hayvanlar.Any())
+            {
+                TempData["Hata"] = "Randevu alabilmek için önce en az bir evcil hayvan eklemelisiniz.";
+                return RedirectToAction("Ekle", "Hayvan");
+            }
+
+            await DropdownlariDoldurAsync(hayvanlar);
+            return View(new RandevuOlusturViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Al(RandevuOlusturViewModel model)
+        {
+            var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
+
+            if (!ModelState.IsValid)
+            {
+                await DropdownlariDoldurAsync(hayvanlar);
+                return View(model);
+            }
+
+            var sonuc = await _randevuService.RandevuOlusturAsync(model, AktifKullaniciId());
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError(string.Empty, sonuc.Mesaj);
+                await DropdownlariDoldurAsync(hayvanlar);
+                return View(model);
+            }
+
+            TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> IptalEt(int id)
+        {
+            var sonuc = await _randevuService.UyeRandevuIptalEtAsync(id, AktifKullaniciId());
+            TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Index));
+        }
+
+        // ==================== AJAX YARDIMCI UÇLARI ====================
+
+        [HttpGet]
+        public async Task<IActionResult> KliniginHizmetleri(int klinikId)
+        {
+            var hizmetler = await _randevuService.KliniginHizmetleriniGetirAsync(klinikId);
+            return Json(hizmetler.Select(h => new
+            {
+                id = h.Id,
+                ad = h.Ad,
+                sureDakika = h.SureDakika,
+                ucret = h.Ucret
+            }));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> HizmetinHekimleri(int klinikId, int hizmetId)
+        {
+            var hekimler = await _randevuService.HizmetiVerenHekimleriGetirAsync(klinikId, hizmetId);
+            return Json(hekimler.Select(v => new
+            {
+                id = v.Id,
+                adSoyad = $"Vet. Hek. {v.Ad} {v.Soyad}",
+                uzmanlik = v.UzmanlikAlani
+            }));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> UygunSaatler(int veterinerHekimId, int hizmetId, DateOnly tarih)
+        {
+            var sonuc = await _randevuService.UygunSaatleriHesaplaAsync(veterinerHekimId, hizmetId, tarih);
+            return Json(new
+            {
+                basarili = sonuc.Basarili,
+                mesaj = sonuc.Mesaj,
+                saatler = sonuc.Saatler
+            });
+        }
+
+        private async Task DropdownlariDoldurAsync(List<EvcilHayvan> hayvanlar)
+        {
+            ViewBag.Hayvanlar = new SelectList(hayvanlar, "Id", "Ad");
+            var klinikler = await _klinikService.TumKlinikleriGetirAsync();
+            ViewBag.Klinikler = new SelectList(klinikler, "Id", "Ad");
+        }
+    }
+}

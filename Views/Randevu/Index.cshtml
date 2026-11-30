@@ -1,0 +1,100 @@
+@model IEnumerable<VeterinerKlinikSistemi.Models.Entities.Randevu>
+@using VeterinerKlinikSistemi.Models.Entities
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Randevularım</h2>
+    <a asp-action="Al" class="btn btn-primary">+ Yeni Randevu Al</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz oluşturulmuş bir randevunuz bulunmuyor.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih ve Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Klinik / Hizmet</th>
+                    <th>Veteriner Hekim</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th>Muayene Notu</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var yerelBaslangic = r.RandevuBaslangic.AddHours(3);
+                    var yerelBitis = r.RandevuBitis.AddHours(3);
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@yerelBaslangic.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@yerelBaslangic.ToString("HH:mm") - @yerelBitis.ToString("HH:mm")
+                                (@r.SureDakika dk)</small>
+                            </td>
+                            <td class="fw-semibold">@r.EvcilHayvan?.Ad</td>
+                            <td>
+                                <div>@r.Hizmet?.Klinik?.Ad</div>
+                                <small class="text-primary">@r.Hizmet?.Ad</small>
+                            </td>
+                            <td>Vet. Hek. @r.VeterinerHekim?.Ad @r.VeterinerHekim?.Soyad</td>
+                            <td>@r.Ucret.ToString("N2") ₺</td>
+                            <td>
+                                @switch (r.Durum)
+                                {
+                                    case RandevuDurumu.Bekliyor:
+                                        <span class="badge bg-warning text-dark">Onay Bekliyor</span>
+                                        break;
+                                    case RandevuDurumu.Onaylandi:
+                                        <span class="badge bg-success">Onaylandı</span>
+                                        break;
+                                    case RandevuDurumu.Reddedildi:
+                                        <span class="badge bg-danger">Reddedildi</span>
+                                        break;
+                                    case RandevuDurumu.Tamamlandi:
+                                        <span class="badge bg-primary">Tamamlandı</span>
+                                        break;
+                                    case RandevuDurumu.IptalEdildi:
+                                        <span class="badge bg-secondary">İptal Edildi</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(r.MuayeneNotu) ? "-" : r.MuayeneNotu)</td>
+                            <td>
+                                @if ((r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi)
+                                     && r.RandevuBaslangic > DateTime.UtcNow)
+                                {
+                                    <form asp-action="IptalEt" method="post"
+                                          onsubmit="return confirm('Randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }

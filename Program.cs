@@ -37,6 +37,7 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService, VeterinerKlinikSistemi.Services.KlinikYonetimService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, VeterinerKlinikSistemi.Services.HayvanService>();
+builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IRandevuService, VeterinerKlinikSistemi.Services.RandevuService>();
 
 var app = builder.Build();
 
