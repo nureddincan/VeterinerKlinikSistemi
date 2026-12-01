@@ -59,6 +59,10 @@ builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, VeterinerKlinikSistemi.Services.HayvanService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IRandevuService, VeterinerKlinikSistemi.Services.RandevuService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IApiRaporService, VeterinerKlinikSistemi.Services.ApiRaporService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -78,6 +82,9 @@ app.UseRouting();
 
 app.UseAuthentication(); // Kullanıcı kimlik doğrulamasını etkinleştirir. Bu, kullanıcıların sisteme giriş yapmasını ve kimliklerini doğrulamasını sağlar. 
 app.UseAuthorization(); // Kullanıcı yetkilendirmesini etkinleştirir. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol eder ve yetkisiz erişimleri engeller.
+
+
+app.MapMcp("/mcp"); // MCP (Modular Control Panel) araçlarını "/mcp" yoluna yönlendirir. Bu, MCP araçlarının belirli bir URL yolunda erişilebilir olmasını sağlar ve HTTP isteklerini ilgili MCP controller ve action metodlarına yönlendirir.
 
 app.MapStaticAssets();
 
