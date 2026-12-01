@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,13 +32,33 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Hesap/GirisYap";
     options.LogoutPath = "/Hesap/CikisYap";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api")) // API istekleri için yönlendirme yerine 401 Unauthorized döndürür
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized; // Yetkisiz erişim durumunda 401 Unauthorized HTTP durum kodunu döndürür. Bu, API istemcilerine yetkisiz erişim olduğunu bildirir ve yönlendirme yapılmaz.
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
-
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService, VeterinerKlinikSistemi.Services.KlinikYonetimService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, VeterinerKlinikSistemi.Services.HayvanService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IRandevuService, VeterinerKlinikSistemi.Services.RandevuService>();
+builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IApiRaporService, VeterinerKlinikSistemi.Services.ApiRaporService>();
 
 var app = builder.Build();
 
@@ -64,5 +85,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapControllers(); // API controller'larını yönlendirmek için kullanılır. Bu, API endpoint'lerinin doğru şekilde çalışmasını sağlar ve HTTP isteklerini ilgili controller ve action metodlarına yönlendirir.
 
 app.Run();

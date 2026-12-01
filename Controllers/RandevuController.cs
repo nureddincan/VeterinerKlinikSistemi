@@ -91,7 +91,7 @@ namespace VeterinerKlinikSistemi.Controllers
         public async Task<IActionResult> KliniginHizmetleri(int klinikId)
         {
             var hizmetler = await _randevuService.KliniginHizmetleriniGetirAsync(klinikId);
-            return Json(hizmetler.Select(h => new
+            return Json(hizmetler.Select(h => new // Belirli bir klinik için hizmetleri döndüren asenkron eylem yöntemi. Bu metod, klinik kimliği parametresini alır ve bu kriterlere göre hizmetleri filtreler. FromQuery özniteliği, parametrenin URL sorgu dizesinden alınacağını belirtir.
             {
                 id = h.Id,
                 ad = h.Ad,
@@ -103,7 +103,7 @@ namespace VeterinerKlinikSistemi.Controllers
         [HttpGet]
         public async Task<IActionResult> HizmetinHekimleri(int klinikId, int hizmetId)
         {
-            var hekimler = await _randevuService.HizmetiVerenHekimleriGetirAsync(klinikId, hizmetId);
+            var hekimler = await _randevuService.HizmetiVerenHekimleriGetirAsync(klinikId, hizmetId); // Belirli bir klinik ve hizmet için veteriner hekimleri döndüren asenkron eylem yöntemi. Bu metod, klinik kimliği ve hizmet kimliği parametrelerini alır ve bu kriterlere göre veteriner hekimleri filtreler. FromQuery özniteliği, parametrelerin URL sorgu dizesinden alınacağını belirtir.
             return Json(hekimler.Select(v => new
             {
                 id = v.Id,
