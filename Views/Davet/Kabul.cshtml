@@ -1,0 +1,75 @@
+@model VeterinerKlinikSistemi.Models.ViewModels.DavetOnayViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Daveti";
+    bool girisYapmis = User.Identity?.IsAuthenticated == true;
+    bool emailEslesiyor = ViewBag.EmailEslesiyorMu == true;
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm border-primary">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Klinik Katılım Daveti</h4>
+            </div>
+            <div class="card-body p-4">
+                @if (TempData["Hata"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["Hata"]</div>
+                }
+
+                <p class="lead mb-3">
+                    <strong>@Model.KlinikAdi</strong> sizi veteriner hekim olarak kadrosuna davet etti.
+                </p>
+
+                <ul class="list-group mb-4">
+                    <li class="list-group-item"><strong>Klinik Adresi:</strong> @Model.KlinikAdres</li>
+                    <li class="list-group-item"><strong>Davet Edilen E-posta:</strong> @Model.DavetEdilenEmail</li>
+                    <li class="list-group-item"><strong>Uzmanlık Alanı:</strong> @Model.UzmanlikAlani</li>
+                    <li class="list-group-item">
+                        <strong>Tanımlanan Hizmetler:</strong>
+                        @(Model.HizmetAdlari.Any() ? string.Join(", ", Model.HizmetAdlari) : "Henüz atanmamış")
+                    </li>
+                </ul>
+
+                @if (girisYapmis)
+                {
+                    if (emailEslesiyor)
+                    {
+                        <form asp-action="Onayla" method="post">
+                            <input type="hidden" name="token" value="@Model.Token" />
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                Daveti Kabul Et ve Kliniğe Katıl
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mb-3">
+                            Şu anda <strong>@ViewBag.GirisYapanEmail</strong> hesabıyla oturum açmış durumdasınız.
+                            Bu davet <strong>@Model.DavetEdilenEmail</strong> adresine gönderilmiştir.
+                        </div>
+                        <form asp-controller="Hesap" asp-action="CikisYap" method="post">
+                            <button type="submit" class="btn btn-outline-dark w-100">
+                                Çıkış Yap ve Doğru Hesapla Devam Et
+                            </button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Hesap" asp-action="KayitOl" asp-route-davetToken="@Model.Token"
+                           class="btn btn-primary btn-lg">
+                            Kendi Hesabımı Oluştur ve Daveti Kabul Et
+                        </a>
+                        <a asp-controller="Hesap" asp-action="GirisYap"
+                           asp-route-returnUrl="@Url.Action("Kabul", "Davet", new { token = Model.Token })"
+                           class="btn btn-outline-secondary">
+                            Zaten Hesabım Var — Giriş Yap ve Kabul Et
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

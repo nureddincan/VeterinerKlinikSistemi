@@ -55,4 +55,43 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public List<AsiKaydi> AsiGecmisi { get; set; } = new();
         public AsiKaydiEkleViewModel YeniAsiFormu { get; set; } = new();
     }
+
+    public class KlinikSahibiAyarlarViewModel
+    {
+        public Klinik Klinik { get; set; } = new();
+        public string SahipUserId { get; set; } = string.Empty;
+        public List<Hizmet> Hizmetler { get; set; } = new();
+        public List<VeterinerHekim> Hekimler { get; set; } = new();
+        public List<KlinikDavet> BekleyenDavetler { get; set; } = new();
+    }
+
+    public class KlinikDavetOlusturViewModel
+    {
+        [Required(ErrorMessage = "Hekimin e-posta adresi zorunludur.")]
+        [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+        [Display(Name = "Davet Edilecek Hekimin E-posta Adresi")]
+        public string DavetEdilenEmail { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Uzmanlık alanı zorunludur.")]
+        [StringLength(150)]
+        [Display(Name = "Uzmanlık Alanı")]
+        public string UzmanlikAlani { get; set; } = string.Empty;
+
+        [Display(Name = "Verebileceği Hizmetler")]
+        public List<int> SeciliHizmetIdler { get; set; } = new();
+
+        public List<GunlukMusaitlikItem> CalismaSaatleri { get; set; } =
+            VeterinerOlusturViewModel.VarsayilanHaftalikProgram();
+    }
+
+    public class DavetOnayViewModel
+    {
+        public string Token { get; set; } = string.Empty;
+        public string KlinikAdi { get; set; } = string.Empty;
+        public string KlinikAdres { get; set; } = string.Empty;
+        public string DavetEdilenEmail { get; set; } = string.Empty;
+        public string UzmanlikAlani { get; set; } = string.Empty;
+        public DateTime SonGecerlilikTarihiUtc { get; set; }
+        public List<string> HizmetAdlari { get; set; } = new();
+    }
 }

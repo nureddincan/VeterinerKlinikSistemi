@@ -1,21 +1,31 @@
 @model VeterinerKlinikSistemi.Models.ViewModels.KayitViewModel
 @{
-    ViewData["Title"] = "Üye Ol"; // Controller veya View'dan ana şablona (_Layout.cshtml) geçici veri aktarmaya yarayan sözlük (dictionary) yapısında bir veri taşıyıcısıdır. Burada "Title" anahtarına "Üye Ol" değerini atıyoruz.
+    ViewData["Title"] = "Üye Ol";
+    bool davetliKayitMi = !string.IsNullOrWhiteSpace(Model?.DavetToken);
 }
 
-<div class="row justify-content-center mt-4"> 
+<div class="row justify-content-center mt-4">
     <div class="col-md-6 col-lg-5">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Hayvan Sahibi Kayıt Formu</h4>
+                <h4 class="mb-0">@(davetliKayitMi ? "Veteriner Hekim Hesabı Oluştur" : "Üye Kayıt Formu")</h4>
             </div>
             <div class="card-body p-4">
+                @if (davetliKayitMi)
+                {
+                    <div class="alert alert-info small">
+                        <strong>@ViewBag.DavetKlinikAdi</strong> kliniğinin davetiyle kayıt oluyorsunuz.
+                        Kendi ad-soyad ve parolanızı belirlediğinizde kliniğe otomatik ekleneceksiniz.
+                    </div>
+                }
+
                 <form asp-action="KayitOl" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="DavetToken" />
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label asp-for="Ad" class="form-label"></label> 
+                            <label asp-for="Ad" class="form-label"></label>
                             <input asp-for="Ad" class="form-control" placeholder="Örn: Ahmet" />
                             <span asp-validation-for="Ad" class="text-danger small"></span>
                         </div>
@@ -28,7 +38,14 @@
 
                     <div class="mb-3">
                         <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" placeholder="ornek@email.com" />
+                        @if (davetliKayitMi)
+                        {
+                            <input asp-for="Email" class="form-control bg-light" readonly />
+                        }
+                        else
+                        {
+                            <input asp-for="Email" class="form-control" placeholder="ornek@email.com" />
+                        }
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
 
@@ -50,7 +67,9 @@
                         <span asp-validation-for="ParolaTekrar" class="text-danger small"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">Kayıt Ol</button>
+                    <button type="submit" class="btn btn-primary w-100">
+                        @(davetliKayitMi ? "Hesabımı Oluştur ve Daveti Kabul Et" : "Kayıt Ol")
+                    </button>
                 </form>
             </div>
             <div class="card-footer text-center bg-light">

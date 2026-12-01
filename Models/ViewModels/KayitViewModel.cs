@@ -35,5 +35,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         [Display(Name = "Parola Tekrar")]
         [Compare("Parola", ErrorMessage = "Girilen parolalar birbiriyle eşleşmiyor.")] // Parola tekrarı alanı için gerekli doğrulama ve görüntüleme özelliklerini belirler. Bu, kullanıcıdan parola tekrarı alırken geçerli bir değer girilmesini sağlar ve kullanıcıya uygun hata mesajları gösterir. string.Empty ile başlatılır, yani başlangıçta boş bir değer atanır. Compare attribute'u, Parola alanıyla eşleşip eşleşmediğini kontrol eder ve eşleşmiyorsa kullanıcıya hata mesajı gösterir.
         public string ParolaTekrar { get; set; } = string.Empty;
+
+        public string? DavetToken { get; set; }
     }
 }

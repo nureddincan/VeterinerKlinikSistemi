@@ -1,0 +1,52 @@
+@model VeterinerKlinikSistemi.Models.Entities.Hizmet
+@{
+    bool duzenlemeMi = Model.Id > 0;
+    ViewData["Title"] = duzenlemeMi ? "Hizmet Düzenle" : "Yeni Hizmet Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white fw-semibold">
+                @ViewBag.KlinikAdi — @ViewData["Title"]
+            </div>
+            <div class="card-body">
+                <form asp-action="@(duzenlemeMi ? "HizmetDuzenle" : "HizmetEkle")" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label fw-semibold">Hizmet Adı</label>
+                        <input asp-for="Ad" class="form-control" placeholder="Örn: Genel Muayene, Karma Aşı" required />
+                        <span asp-validation-for="Ad" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Aciklama" class="form-label fw-semibold">Açıklama</label>
+                        <textarea asp-for="Aciklama" rows="3" class="form-control"
+                                  placeholder="Hizmet içeriği hakkında kısa bilgi..."></textarea>
+                        <span asp-validation-for="Aciklama" class="text-danger"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="SureDakika" class="form-label fw-semibold">İşlem Süresi (Dakika)</label>
+                            <input asp-for="SureDakika" type="number" min="5" max="480" class="form-control" required />
+                            <span asp-validation-for="SureDakika" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Ucret" class="form-label fw-semibold">Ücret (₺)</label>
+                            <input asp-for="Ucret" type="number" step="0.01" min="0" class="form-control" required />
+                            <span asp-validation-for="Ucret" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="KlinikAyarlari" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

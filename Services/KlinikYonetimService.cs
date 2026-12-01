@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore; // Entity Framework Core kullanarak veritab
 using VeterinerKlinikSistemi.Data; // ApplicationDbContext sınıfını kullanabilmek için VeterinerKlinikSistemi.Data namespace'ini ekledik.
 using VeterinerKlinikSistemi.Models.Entities; // Klinik, Hizmet, VeterinerHekim ve HekimMusaitlik gibi entity sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.Entities namespace'ini ekledik.
 using VeterinerKlinikSistemi.Models.ViewModels; // VeterinerOlusturViewModel ve VeterinerDuzenleViewModel gibi view model sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.ViewModels namespace'ini ekledik. 
+using System.Text.Json;
 
 namespace VeterinerKlinikSistemi.Services //
 {
@@ -198,7 +199,7 @@ namespace VeterinerKlinikSistemi.Services //
 
         public async Task<(bool Basarili, string Mesaj)> VeterinerOlusturAsync(VeterinerOlusturViewModel model)
         {
-            var klinik = await _context.Klinikler.FindAsync(model.KlinikId); // KlinikId ile ilişkili klinik var mı diye kontrol ediyoruz. Eğer klinik bulunamazsa, veteriner hekim oluşturulamaz ve kullanıcıya bir hata mesajı döneriz.
+            var klinik = await _context.Klinikler.FindAsync(model.KlinikId);
             if (klinik == null)
             {
                 return (false, "Seçilen klinik bulunamadı.");
@@ -208,45 +209,67 @@ namespace VeterinerKlinikSistemi.Services //
             var saatKontrol = MusaitlikSaatleriniDogrula(model.CalismaSaatleri, klinik);
             if (!saatKontrol.Gecerli)
             {
-                return (false, saatKontrol.HataMesaji); // Eğer iş kuralı ihlali varsa, veteriner hekim oluşturulamaz ve kullanıcıya bir hata mesajı döneriz.
+                return (false, saatKontrol.HataMesaji);
             }
 
-            if (await _userManager.FindByEmailAsync(model.Email) != null) // Aynı e-posta adresi ile bir kullanıcı zaten var mı diye kontrol ediyoruz. Eğer varsa, veteriner hekim oluşturulamaz ve kullanıcıya bir hata mesajı döneriz.
+            var temizEmail = model.Email.Trim();
+            var kullanici = await _userManager.FindByEmailAsync(temizEmail);
+
+            if (kullanici != null)
             {
-                return (false, "Bu e-posta adresi sistemde zaten kayıtlı.");
+                // Kullanıcı zaten sistemde varsa başka bir klinikte hekim olup olmadığını denetle
+                var zatenHekimMi = await _context.VeterinerHekimler
+                    .AnyAsync(v => v.AppUserId == kullanici.Id);
+
+                if (zatenHekimMi)
+                {
+                    return (false, "Bu e-posta adresine sahip veteriner hekim sistemde zaten kayıtlı.");
+                }
+
+                kullanici.Ad = model.Ad.Trim();
+                kullanici.Soyad = model.Soyad.Trim();
+                await _userManager.UpdateAsync(kullanici);
+            }
+            else
+            {
+                kullanici = new AppUser
+                {
+                    UserName = temizEmail,
+                    Email = temizEmail,
+                    Ad = model.Ad.Trim(),
+                    Soyad = model.Soyad.Trim(),
+                    EmailConfirmed = true
+                };
+
+                var kullaniciSonuc = await _userManager.CreateAsync(kullanici, model.Parola);
+                if (!kullaniciSonuc.Succeeded)
+                {
+                    var hatalar = string.Join(" ", kullaniciSonuc.Errors.Select(e => e.Description));
+                    return (false, $"Kullanıcı hesabı oluşturulamadı: {hatalar}");
+                }
             }
 
-            // 1. Identity üzerinde Veteriner kullanıcı hesabını oluştur
-            var yeniKullanici = new AppUser
+            if (!await _userManager.IsInRoleAsync(kullanici, "Veteriner"))
             {
-                UserName = model.Email.Trim(),
-                Email = model.Email.Trim(),
-                Ad = model.Ad.Trim(),
-                Soyad = model.Soyad.Trim(),
-                EmailConfirmed = true
-            };
-
-            var kullaniciSonuc = await _userManager.CreateAsync(yeniKullanici, model.Parola);
-            if (!kullaniciSonuc.Succeeded)
-            {
-                var hatalar = string.Join(" ", kullaniciSonuc.Errors.Select(e => e.Description));
-                return (false, $"Kullanıcı hesabı oluşturulamadı: {hatalar}");
+                await _userManager.AddToRoleAsync(kullanici, "Veteriner");
             }
 
-            await _userManager.AddToRoleAsync(yeniKullanici, "Veteriner");
+            // Kliniğin henüz bir sahibi yoksa ilk atanan hekimi klinik sahibi yap
+            if (string.IsNullOrEmpty(klinik.SahipUserId))
+            {
+                klinik.SahipUserId = kullanici.Id;
+            }
 
-            // 2. Seçilen hizmetleri getir (Yalnızca hekimin bağlı olduğu kliniğe ait hizmetler)
             var seciliHizmetler = await _context.Hizmetler
                 .Where(h => model.SeciliHizmetIdler.Contains(h.Id) && h.KlinikId == model.KlinikId)
                 .ToListAsync();
 
-            // 3. VeterinerHekim profilini ve haftalık çalışma saatlerini kaydet
             var veteriner = new VeterinerHekim
             {
                 Ad = model.Ad.Trim(),
                 Soyad = model.Soyad.Trim(),
                 UzmanlikAlani = model.UzmanlikAlani.Trim(),
-                AppUserId = yeniKullanici.Id,
+                AppUserId = kullanici.Id,
                 KlinikId = model.KlinikId,
                 VerebildigiHizmetler = seciliHizmetler
             };
@@ -377,6 +400,236 @@ namespace VeterinerKlinikSistemi.Services //
             }
 
             return (true, string.Empty); // Tüm kontroller geçildiyse, müsaitlik saatleri geçerlidir.
+        }
+
+        // ==================== KLİNİK DAVET İŞLEMLERİ ====================
+
+        public async Task<(bool Basarili, string Mesaj, string? Token)> KlinikDavetOlusturAsync(
+            int klinikId, string davetEdenUserId, KlinikDavetOlusturViewModel model)
+        {
+            var klinik = await _context.Klinikler.FindAsync(klinikId);
+            if (klinik == null)
+            {
+                return (false, "Klinik bulunamadı.", null);
+            }
+
+            var saatKontrol = MusaitlikSaatleriniDogrula(model.CalismaSaatleri, klinik);
+            if (!saatKontrol.Gecerli)
+            {
+                return (false, saatKontrol.HataMesaji, null);
+            }
+
+            string temizEmail = model.DavetEdilenEmail.Trim();
+
+            // Bu e-posta zaten bir klinikte veteriner hekim mi?
+            var mevcutKullanici = await _userManager.FindByEmailAsync(temizEmail);
+            if (mevcutKullanici != null)
+            {
+                bool zatenHekimMi = await _context.VeterinerHekimler
+                    .AnyAsync(v => v.AppUserId == mevcutKullanici.Id);
+                if (zatenHekimMi)
+                {
+                    return (false, "Bu e-posta adresi sistemde zaten bir klinikte veteriner hekim olarak kayıtlı.", null);
+                }
+            }
+
+            // Aynı e-posta için bu klinikte zaten bekleyen aktif davet var mı?
+            bool bekleyenDavetVarMi = await _context.KlinikDavetler.AnyAsync(d =>
+                d.KlinikId == klinikId &&
+                d.Durum == DavetDurumu.Bekliyor &&
+                d.SonGecerlilikTarihiUtc > DateTime.UtcNow &&
+                d.DavetEdilenEmail.ToLower() == temizEmail.ToLower());
+
+            if (bekleyenDavetVarMi)
+            {
+                return (false, "Bu e-posta adresine gönderilmiş ve onay bekleyen aktif bir davet zaten mevcut.", null);
+            }
+
+            var gecerliHizmetIdler = await _context.Hizmetler
+                .Where(h => model.SeciliHizmetIdler.Contains(h.Id) && h.KlinikId == klinikId)
+                .Select(h => h.Id)
+                .ToListAsync();
+
+            var davet = new KlinikDavet
+            {
+                Token = Guid.NewGuid().ToString("N"),
+                KlinikId = klinikId,
+                DavetEdilenEmail = temizEmail,
+                UzmanlikAlani = model.UzmanlikAlani.Trim(),
+                SeciliHizmetIdlerJson = JsonSerializer.Serialize(gecerliHizmetIdler),
+                CalismaSaatleriJson = JsonSerializer.Serialize(model.CalismaSaatleri),
+                Durum = DavetDurumu.Bekliyor,
+                OlusturulmaTarihiUtc = DateTime.UtcNow,
+                SonGecerlilikTarihiUtc = DateTime.UtcNow.AddDays(7),
+                DavetEdenUserId = davetEdenUserId
+            };
+
+            _context.KlinikDavetler.Add(davet);
+            await _context.SaveChangesAsync();
+
+            return (true, "Veteriner hekim daveti oluşturuldu. Aşağıdaki davet bağlantısını hekimle paylaşabilirsiniz.", davet.Token);
+        }
+
+        public async Task<List<KlinikDavet>> KliniginBekleyenDavetleriniGetirAsync(int klinikId)
+        {
+            return await _context.KlinikDavetler
+                .Where(d => d.KlinikId == klinikId &&
+                            d.Durum == DavetDurumu.Bekliyor &&
+                            d.SonGecerlilikTarihiUtc > DateTime.UtcNow)
+                .OrderByDescending(d => d.OlusturulmaTarihiUtc)
+                .ToListAsync();
+        }
+
+        public async Task<(bool Basarili, string Mesaj)> KlinikDavetIptalEtAsync(int davetId, int klinikId)
+        {
+            var davet = await _context.KlinikDavetler
+                .FirstOrDefaultAsync(d => d.Id == davetId && d.KlinikId == klinikId);
+
+            if (davet == null)
+            {
+                return (false, "Davet kaydı bulunamadı.");
+            }
+
+            if (davet.Durum != DavetDurumu.Bekliyor)
+            {
+                return (false, "Yalnızca bekleyen davetler iptal edilebilir.");
+            }
+
+            davet.Durum = DavetDurumu.IptalEdildi;
+            await _context.SaveChangesAsync();
+            return (true, "Davet iptal edildi.");
+        }
+
+        public async Task<DavetOnayViewModel?> DavetDetayGetirAsync(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return null;
+            }
+
+            var davet = await _context.KlinikDavetler
+                .AsNoTracking()
+                .Include(d => d.Klinik)
+                .FirstOrDefaultAsync(d =>
+                    d.Token == token &&
+                    d.Durum == DavetDurumu.Bekliyor &&
+                    d.SonGecerlilikTarihiUtc > DateTime.UtcNow);
+
+            if (davet == null || davet.Klinik == null)
+            {
+                return null;
+            }
+
+            var hizmetIdler = JsonSerializer.Deserialize<List<int>>(davet.SeciliHizmetIdlerJson) ?? new();
+            var hizmetAdlari = await _context.Hizmetler
+                .Where(h => hizmetIdler.Contains(h.Id) && h.KlinikId == davet.KlinikId)
+                .Select(h => h.Ad)
+                .ToListAsync();
+
+            return new DavetOnayViewModel
+            {
+                Token = davet.Token,
+                KlinikAdi = davet.Klinik.Ad,
+                KlinikAdres = davet.Klinik.Adres,
+                DavetEdilenEmail = davet.DavetEdilenEmail,
+                UzmanlikAlani = davet.UzmanlikAlani,
+                SonGecerlilikTarihiUtc = davet.SonGecerlilikTarihiUtc,
+                HizmetAdlari = hizmetAdlari
+            };
+        }
+
+        public async Task<List<KlinikDavet>> KullanicininBekleyenDavetleriniGetirAsync(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return new();
+            }
+
+            string aranan = email.Trim().ToLower();
+            return await _context.KlinikDavetler
+                .AsNoTracking()
+                .Include(d => d.Klinik)
+                .Where(d => d.Durum == DavetDurumu.Bekliyor &&
+                            d.SonGecerlilikTarihiUtc > DateTime.UtcNow &&
+                            d.DavetEdilenEmail.ToLower() == aranan)
+                .OrderByDescending(d => d.OlusturulmaTarihiUtc)
+                .ToListAsync();
+        }
+
+        public async Task<(bool Basarili, string Mesaj)> DavetKabulEtAsync(string token, string userId)
+        {
+            var davet = await _context.KlinikDavetler
+                .Include(d => d.Klinik)
+                .FirstOrDefaultAsync(d => d.Token == token);
+
+            if (davet == null || davet.Klinik == null)
+            {
+                return (false, "Geçersiz davet bağlantısı.");
+            }
+
+            if (davet.Durum != DavetDurumu.Bekliyor || davet.SonGecerlilikTarihiUtc <= DateTime.UtcNow)
+            {
+                return (false, "Bu davetin süresi dolmuş veya daha önce kullanılmış.");
+            }
+
+            var kullanici = await _userManager.FindByIdAsync(userId);
+            if (kullanici == null)
+            {
+                return (false, "Kullanıcı hesabı bulunamadı.");
+            }
+
+            // Güvenlik Kontrolü: Davet yalnızca davet edilen e-posta adresine sahip hesapla kabul edilebilir
+            if (!string.Equals(kullanici.Email?.Trim(), davet.DavetEdilenEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, $"Bu davet '{davet.DavetEdilenEmail}' adresi için oluşturulmuştur. Lütfen ilgili hesapla giriş yapın veya kayıt olun.");
+            }
+
+            bool zatenHekimMi = await _context.VeterinerHekimler.AnyAsync(v => v.AppUserId == kullanici.Id);
+            if (zatenHekimMi)
+            {
+                return (false, "Hesabınız zaten bir klinikte veteriner hekim olarak tanımlı.");
+            }
+
+            // 1. Kullanıcıya Veteriner rolünü ata
+            if (!await _userManager.IsInRoleAsync(kullanici, "Veteriner"))
+            {
+                await _userManager.AddToRoleAsync(kullanici, "Veteriner");
+            }
+
+            // 2. Hizmetleri ve çalışma saatlerini JSON'dan çöz
+            var hizmetIdler = JsonSerializer.Deserialize<List<int>>(davet.SeciliHizmetIdlerJson) ?? new();
+            var seciliHizmetler = await _context.Hizmetler
+                .Where(h => hizmetIdler.Contains(h.Id) && h.KlinikId == davet.KlinikId)
+                .ToListAsync();
+
+            var calismaSaatleri = JsonSerializer.Deserialize<List<GunlukMusaitlikItem>>(davet.CalismaSaatleriJson) ?? new();
+
+            // 3. Hekimin kendi Ad ve Soyad bilgisiyle VeterinerHekim kaydını oluştur
+            var veteriner = new VeterinerHekim
+            {
+                Ad = kullanici.Ad,
+                Soyad = kullanici.Soyad,
+                UzmanlikAlani = davet.UzmanlikAlani,
+                AppUserId = kullanici.Id,
+                KlinikId = davet.KlinikId,
+                VerebildigiHizmetler = seciliHizmetler
+            };
+
+            foreach (var gun in calismaSaatleri.Where(g => g.CalisiyorMu))
+            {
+                veteriner.MusaitlikSaatleri.Add(new HekimMusaitlik
+                {
+                    Gun = gun.Gun,
+                    BaslangicSaati = gun.BaslangicSaati,
+                    BitisSaati = gun.BitisSaati
+                });
+            }
+
+            _context.VeterinerHekimler.Add(veteriner);
+            davet.Durum = DavetDurumu.KabulEdildi;
+
+            await _context.SaveChangesAsync();
+            return (true, $"Tebrikler! {davet.Klinik.Ad} kliniğine veteriner hekim olarak katıldınız.");
         }
     }
 }

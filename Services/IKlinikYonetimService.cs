@@ -28,5 +28,14 @@ namespace VeterinerKlinikSistemi.Services // Servisler için bir namespace tanı
         Task<(bool Basarili, string Mesaj)> VeterinerOlusturAsync(VeterinerOlusturViewModel model); // Veteriner hekim oluşturur ve işlem sonucunu döner.
         Task<(bool Basarili, string Mesaj)> VeterinerGuncelleAsync(VeterinerDuzenleViewModel model); // Veteriner hekim günceller ve işlem sonucunu döner.
         Task<(bool Basarili, string Mesaj)> VeterinerSilAsync(int id); // Veteriner hekim siler ve işlem sonucunu döner.
+
+        // ==================== KLİNİK DAVET İŞLEMLERİ ====================
+        Task<(bool Basarili, string Mesaj, string? Token)> KlinikDavetOlusturAsync(
+            int klinikId, string davetEdenUserId, KlinikDavetOlusturViewModel model);
+        Task<List<KlinikDavet>> KliniginBekleyenDavetleriniGetirAsync(int klinikId);
+        Task<(bool Basarili, string Mesaj)> KlinikDavetIptalEtAsync(int davetId, int klinikId);
+        Task<DavetOnayViewModel?> DavetDetayGetirAsync(string token);
+        Task<List<KlinikDavet>> KullanicininBekleyenDavetleriniGetirAsync(string email);
+        Task<(bool Basarili, string Mesaj)> DavetKabulEtAsync(string token, string userId);
     }
 }

@@ -2,54 +2,91 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Models.ViewModels;
+using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
     public class HesapController : Controller
     {
-        private readonly UserManager<AppUser> _userManager; // UserManager<AppUser> türünde bir alan, kullanıcı yönetimi işlemlerini gerçekleştirmek için kullanılan ASP.NET Core Identity'nin bir parçasıdır. Bu, kullanıcı oluşturma, silme, şifre yönetimi gibi işlemleri sağlar.
-        private readonly SignInManager<AppUser> _signInManager; // SignInManager<AppUser> türünde bir alan, kullanıcı oturum açma ve oturum kapatma işlemlerini yönetmek için kullanılan ASP.NET Core Identity'nin bir parçasıdır. Bu, kullanıcıların sisteme giriş yapmasını ve kimliklerini doğrulamasını sağlar.
+        private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
+        private readonly IKlinikYonetimService _klinikService;
 
-        public HesapController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager) // HesapController sınıfının yapıcı metodu, UserManager<AppUser> ve SignInManager<AppUser> türünde iki parametre alır. Bu parametreler, kullanıcı yönetimi ve oturum açma işlemlerini gerçekleştirmek için kullanılan ASP.NET Core Identity'nin bir parçasıdır. Bu parametreler, bağımlılık enjeksiyonu (Dependency Injection) yoluyla sağlanır ve sınıfın alanlarına atanır. 
+        public HesapController(
+            UserManager<AppUser> userManager,
+            SignInManager<AppUser> signInManager,
+            IKlinikYonetimService klinikService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _klinikService = klinikService;
         }
 
         [HttpGet]
-        public IActionResult KayitOl()
+        public async Task<IActionResult> KayitOl(string? davetToken = null)
         {
-            return View();
+            var model = new KayitViewModel();
+
+            if (!string.IsNullOrWhiteSpace(davetToken))
+            {
+                var davet = await _klinikService.DavetDetayGetirAsync(davetToken);
+                if (davet != null)
+                {
+                    model.DavetToken = davet.Token;
+                    model.Email = davet.DavetEdilenEmail;
+                    ViewBag.DavetKlinikAdi = davet.KlinikAdi;
+                }
+                else
+                {
+                    TempData["Hata"] = "Davet bağlantısı geçersiz veya süresi dolmuş. Standart üye kaydı oluşturabilirsiniz.";
+                }
+            }
+
+            return View(model);
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken] // [ValidateAntiForgeryToken] özniteliği, CSRF (Cross-Site Request Forgery) saldırılarına karşı koruma sağlar. Bu, form gönderimlerinde güvenliği artırmak için kullanılır ve yalnızca geçerli bir anti-forgery token ile yapılan isteklerin kabul edilmesini sağlar.
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> KayitOl(KayitViewModel model)
         {
-            if (!ModelState.IsValid) // ModelState.IsValid, modelin doğrulama kurallarına uygun olup olmadığını kontrol eder. Eğer model geçerli değilse, kullanıcıya uygun hata mesajları gösterilir ve form tekrar görüntülenir.
+            if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            // Yeni üye bilgilerini oluştur (Ad ve Soyad ayrı alanlarda tutulur)
             var yeniKullanici = new AppUser
             {
-                UserName = model.Email,
-                Email = model.Email,
+                UserName = model.Email.Trim(),
+                Email = model.Email.Trim(),
                 Ad = model.Ad.Trim(),
                 Soyad = model.Soyad.Trim(),
                 PhoneNumber = model.Telefon.Trim(),
                 EmailConfirmed = true
             };
 
-            var sonuc = await _userManager.CreateAsync(yeniKullanici, model.Parola); // _userManager.CreateAsync(yeniKullanici, model.Parola) çağrısı, yeni bir kullanıcı oluşturmak için kullanılır. Bu, kullanıcı bilgilerini veritabanına kaydeder ve şifreyi güvenli bir şekilde saklar. Asenkron olarak çalışır ve işlemin sonucunu döndürür.
+            var sonuc = await _userManager.CreateAsync(yeniKullanici, model.Parola);
 
             if (sonuc.Succeeded)
             {
-                // Kayıt olan her hayvan sahibine varsayılan olarak "Uye" rolü atanır
                 await _userManager.AddToRoleAsync(yeniKullanici, "Uye");
-                await _signInManager.SignInAsync(yeniKullanici, isPersistent: false); // _signInManager.SignInAsync(yeniKullanici, isPersistent: false) çağrısı, yeni oluşturulan kullanıcıyı sisteme giriş yaptırmak için kullanılır. isPersistent: false parametresi, oturumun tarayıcı kapatıldığında sona ermesini sağlar. Bu, kullanıcıların sisteme giriş yaptıktan sonra oturumlarının geçici olmasını sağlar.
 
+                // Eğer kayıt işlemi bir klinik daveti üzerinden yapılıyorsa daveti otomatik kabul et
+                if (!string.IsNullOrWhiteSpace(model.DavetToken))
+                {
+                    var davetSonuc = await _klinikService.DavetKabulEtAsync(model.DavetToken, yeniKullanici.Id);
+                    await _signInManager.SignInAsync(yeniKullanici, isPersistent: false);
+
+                    if (davetSonuc.Basarili)
+                    {
+                        TempData["Basari"] = davetSonuc.Mesaj;
+                        return RedirectToAction("Index", "VeterinerPanel");
+                    }
+
+                    TempData["Hata"] = davetSonuc.Mesaj;
+                    return RedirectToAction("Index", "Home");
+                }
+
+                await _signInManager.SignInAsync(yeniKullanici, isPersistent: false);
                 return RedirectToAction("Index", "Home");
             }
 

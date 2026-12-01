@@ -5,124 +5,136 @@
     RandevuDurumu? seciliDurum = ViewBag.SeciliDurum;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h2 class="mb-0">Veteriner Hekim Randevu Paneli</h2>
-        <small class="text-muted">Size atanmış randevu taleplerini onaylayabilir, muayene notu ve resmi aşı kaydı
-            girebilirsiniz.</small>
-        </div>
+        <small class="text-muted">
+            @if (!string.IsNullOrWhiteSpace(ViewBag.KlinikAdi))
+            {
+                <span class="fw-semibold text-dark">@ViewBag.KlinikAdi</span> <span>—</span>
+            }
+            Size atanmış randevu taleplerini onaylayabilir, muayene notu ve resmi aşı kaydı girebilirsiniz.
+        </small>
     </div>
 
-    @if (TempData["Basari"] != null)
+    @if (ViewBag.KlinikSahibiMi == true)
     {
-        <div class="alert alert-success">@TempData["Basari"]</div>
+        <a asp-action="KlinikAyarlari" class="btn btn-dark">
+            Klinik Ayarlarım (Bilgiler, Hizmet/Fiyat & Hekimler)
+        </a>
     }
-    @if (TempData["Hata"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Hata"]</div>
-    }
+</div>
 
-    <div class="mb-3 d-flex flex-wrap gap-2">
-        <a asp-action="Index" class="btn @(seciliDurum == null ? "btn-dark" : "btn-outline-dark")">
-            Tümü (@ViewBag.ToplamSayi)
-        </a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Bekliyor"
-           class="btn @(seciliDurum == RandevuDurumu.Bekliyor ? "btn-warning" : "btn-outline-warning text-dark")">
-            Onay Bekleyenler (@ViewBag.BekleyenSayi)
-        </a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Onaylandi"
-           class="btn @(seciliDurum == RandevuDurumu.Onaylandi ? "btn-success" : "btn-outline-success")">
-            Onaylananlar (@ViewBag.OnayliSayi)
-        </a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Tamamlandi"
-           class="btn @(seciliDurum == RandevuDurumu.Tamamlandi ? "btn-primary" : "btn-outline-primary")">
-            Tamamlananlar (@ViewBag.TamamlananSayi)
-        </a>
-    </div>
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
 
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">Seçilen filtreye uygun randevu kaydı bulunamadı.</div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-light">
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn @(seciliDurum == null ? "btn-dark" : "btn-outline-dark")">
+        Tümü (@ViewBag.ToplamSayi)
+    </a>
+    <a asp-action="Index" asp-route-durum="@RandevuDurumu.Bekliyor"
+       class="btn @(seciliDurum == RandevuDurumu.Bekliyor ? "btn-warning" : "btn-outline-warning text-dark")">
+        Onay Bekleyenler (@ViewBag.BekleyenSayi)
+    </a>
+    <a asp-action="Index" asp-route-durum="@RandevuDurumu.Onaylandi"
+       class="btn @(seciliDurum == RandevuDurumu.Onaylandi ? "btn-success" : "btn-outline-success")">
+        Onaylananlar (@ViewBag.OnayliSayi)
+    </a>
+    <a asp-action="Index" asp-route-durum="@RandevuDurumu.Tamamlandi"
+       class="btn @(seciliDurum == RandevuDurumu.Tamamlandi ? "btn-primary" : "btn-outline-primary")">
+        Tamamlananlar (@ViewBag.TamamlananSayi)
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Seçilen filtreye uygun randevu kaydı bulunamadı.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih ve Saat</th>
+                    <th>Hasta (Evcil Hayvan)</th>
+                    <th>Hayvan Sahibi</th>
+                    <th>Hizmet / Ücret</th>
+                    <th>Durum</th>
+                    <th style="min-width: 230px;">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var yerelBaslangic = r.RandevuBaslangicUtc.AddHours(3);
+                    var yerelBitis = r.RandevuBitisUtc.AddHours(3);
                     <tr>
-                        <th>Tarih ve Saat</th>
-                        <th>Hasta (Evcil Hayvan)</th>
-                        <th>Hayvan Sahibi</th>
-                        <th>Hizmet / Ücret</th>
-                        <th>Durum</th>
-                        <th style="min-width: 230px;">İşlemler</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var r in Model)
-                    {
-                        var yerelBaslangic = r.RandevuBaslangicUtc.AddHours(3);
-                        var yerelBitis = r.RandevuBitisUtc.AddHours(3);
-                        <tr>
+                        <td>
+                            <div class="fw-semibold">@yerelBaslangic.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@yerelBaslangic.ToString("HH:mm") - @yerelBitis.ToString("HH:mm")
+                                (@r.SureDakika dk)</small>
+                            </td>
                             <td>
-                                <div class="fw-semibold">@yerelBaslangic.ToString("dd.MM.yyyy")</div>
-                                <small class="text-muted">@yerelBaslangic.ToString("HH:mm") - @yerelBitis.ToString("HH:mm")
-                                    (@r.SureDakika dk)</small>
-                                </td>
-                                <td>
-                                    <div class="fw-semibold">@r.HayvanAdi</div>
-                                    <small class="text-muted">@r.HayvanTurIrk</small>
-                                </td>
-                                <td>
-                                    <div>@r.SahipAdSoyad</div>
-                                    <small class="text-muted">@r.SahipEmail</small>
-                                </td>
-                                <td>
-                                    <div>@r.HizmetAdi</div>
-                                    <small class="text-success fw-semibold">@r.Ucret.ToString("N2") ₺</small>
-                                </td>
-                                <td>
-                                    @switch (r.Durum)
+                                <div class="fw-semibold">@r.HayvanAdi</div>
+                                <small class="text-muted">@r.HayvanTurIrk</small>
+                            </td>
+                            <td>
+                                <div>@r.SahipAdSoyad</div>
+                                <small class="text-muted">@r.SahipEmail</small>
+                            </td>
+                            <td>
+                                <div>@r.HizmetAdi</div>
+                                <small class="text-success fw-semibold">@r.Ucret.ToString("N2") ₺</small>
+                            </td>
+                            <td>
+                                @switch (r.Durum)
+                                {
+                                    case RandevuDurumu.Bekliyor:
+                                        <span class="badge bg-warning text-dark">Onay Bekliyor</span>
+                                        break;
+                                    case RandevuDurumu.Onaylandi:
+                                        <span class="badge bg-success">Onaylandı</span>
+                                        break;
+                                    case RandevuDurumu.Reddedildi:
+                                        <span class="badge bg-danger">Reddedildi</span>
+                                        break;
+                                    case RandevuDurumu.Tamamlandi:
+                                        <span class="badge bg-primary">Tamamlandı</span>
+                                        break;
+                                    case RandevuDurumu.IptalEdildi:
+                                        <span class="badge bg-secondary">İptal Edildi</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if (r.Durum == RandevuDurumu.Bekliyor)
                                     {
-                                        case RandevuDurumu.Bekliyor:
-                                            <span class="badge bg-warning text-dark">Onay Bekliyor</span>
-                                            break;
-                                        case RandevuDurumu.Onaylandi:
-                                            <span class="badge bg-success">Onaylandı</span>
-                                            break;
-                                        case RandevuDurumu.Reddedildi:
-                                            <span class="badge bg-danger">Reddedildi</span>
-                                            break;
-                                        case RandevuDurumu.Tamamlandi:
-                                            <span class="badge bg-primary">Tamamlandı</span>
-                                            break;
-                                        case RandevuDurumu.IptalEdildi:
-                                            <span class="badge bg-secondary">İptal Edildi</span>
-                                            break;
+                                        <form asp-action="Onayla" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.RandevuId" />
+                                            <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                        </form>
+                                        <form asp-action="Reddet" method="post" class="d-inline"
+                                              onsubmit="return confirm('Randevuyu reddetmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="id" value="@r.RandevuId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                        </form>
                                     }
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @if (r.Durum == RandevuDurumu.Bekliyor)
-                                        {
-                                            <form asp-action="Onayla" method="post" class="d-inline">
-                                                <input type="hidden" name="id" value="@r.RandevuId" />
-                                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
-                                            </form>
-                                            <form asp-action="Reddet" method="post" class="d-inline"
-                                                  onsubmit="return confirm('Randevuyu reddetmek istediğinize emin misiniz?');">
-                                                <input type="hidden" name="id" value="@r.RandevuId" />
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
-                                            </form>
-                                        }
-                                        <a asp-action="Detay" asp-route-id="@r.RandevuId" class="btn btn-sm btn-primary">
-                                            Muayene &amp; Detay
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                                    <a asp-action="Detay" asp-route-id="@r.RandevuId" class="btn btn-sm btn-primary">
+                                        Muayene &amp; Detay
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }

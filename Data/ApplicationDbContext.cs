@@ -18,6 +18,7 @@ namespace VeterinerKlinikSistemi.Data
         public DbSet<EvcilHayvan> EvcilHayvanlar { get; set; } // DbSet<EvcilHayvan> özelliği, EvcilHayvan varlıklarını temsil eden bir koleksiyonu sağlar. Şunu sağlar: EvcilHayvan tablosuna erişim ve CRUD işlemleri için kullanılabilir.
         public DbSet<AsiKaydi> AsiKayitlari { get; set; } // DbSet<AsiKaydi> özelliği, AsiKaydi varlıklarını temsil eden bir koleksiyonu sağlar. Şunu sağlar: AsiKaydi tablosuna erişim ve CRUD işlemleri için kullanılabilir.
         public DbSet<Randevu> Randevular { get; set; } // DbSet<Randevu> özelliği, Randevu varlıklarını temsil eden bir koleksiyonu sağlar. Şunu sağlar: Randevu tablosuna erişim ve CRUD işlemleri için kullanılabilir.
+        public DbSet<KlinikDavet> KlinikDavetler { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         { // OnModelCreating metodu, veritabanı modelini yapılandırmak için kullanılır. Şunu sağlar: ilişkileri, kısıtlamaları ve diğer yapılandırma ayarlarını tanımlamak için kullanılır.
@@ -30,11 +31,27 @@ namespace VeterinerKlinikSistemi.Data
                 .HasForeignKey<VeterinerHekim>(v => v.AppUserId) // VeterinerHekim tablosunda AppUserId sütununun yabancı anahtar olduğunu belirtir. VeterinerHekim ile AppUser arasındaki ilişkiyi tanımlar.
                 .OnDelete(DeleteBehavior.Restrict); // Silme davranışını "Restrict" olarak ayarlar, yani bir AppUser silinmeye çalışıldığında, eğer bir VeterinerHekim kaydı varsa silme işlemi engellenir. Bu, kaskad silme döngülerini önler.
 
+            builder.Entity<Klinik>() // Klinik varlığı için yapılandırma başlatılır.
+                .HasOne(k => k.Sahip) // Klinik'in, kendisine ait tek bir Sahip (AppUser) olduğunu belirtir.
+                .WithMany() // Her AppUser'ın birden fazla Klinik sahibi olabileceğini belirtir. Bu, Klinik ile AppUser arasındaki ilişkiyi tanımlar.
+                .HasForeignKey(k => k.SahipUserId) // Klinik tablosunda SahipUserId sütununun yabancı anahtar olduğunu belirtir. Bu, Klinik ile AppUser arasındaki ilişkiyi tanımlar.
+                .OnDelete(DeleteBehavior.SetNull); // Silme davranışını "SetNull" olarak ayarlar, yani bir AppUser silindiğinde, ona ait Klinik kayıtlarının SahipUserId sütunu null olarak güncellenir. Bu, kaskad silme döngülerini önler ve ilişkili verilerin tutarlılığını sağlar.
+
             // VeterinerHekim - Hizmet çoka-çok ara tablo adı
             builder.Entity<VeterinerHekim>()
                 .HasMany(v => v.VerebildigiHizmetler) // VeterinerHekim'in birden fazla hizmet verebileceğini belirtir.
                 .WithMany(h => h.VeterinerHekimler) // Hizmet'in birden fazla VeterinerHekim tarafından verilebileceğini belirtir. Bu, çoka-çok ilişkiyi tanımlar.
                 .UsingEntity(j => j.ToTable("VeterinerHizmetler")); // Ara tabloyu "VeterinerHizmetler" olarak adlandırır. Bu tablo, VeterinerHekim ve Hizmet arasındaki çoka-çok ilişkiyi temsil eder.
+
+            builder.Entity<KlinikDavet>()
+                .HasIndex(d => d.Token)
+                .IsUnique();
+
+            builder.Entity<KlinikDavet>()
+                .HasOne(d => d.Klinik)
+                .WithMany()
+                .HasForeignKey(d => d.KlinikId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Randevu silme davranışları (kaskad döngülerini önlemek için Restrict)
             builder.Entity<Randevu>()

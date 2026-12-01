@@ -121,6 +121,7 @@ namespace VeterinerKlinikSistemi.Data
                             VerebildigiHizmetler = new List<Hizmet> { muayene, asi, disTemizligi }
                         };
 
+
                         // Hafta içi 09:00 - 17:00 arası müsaitlik tanımla
                         DayOfWeek[] haftaIci =
                         {
@@ -139,10 +140,15 @@ namespace VeterinerKlinikSistemi.Data
                         }
 
                         context.VeterinerHekimler.Add(veteriner);
+
+                        // Örnek veteriner eklendikten hemen sonra:
+                        klinik.SahipUserId = vetKullanici.Id;
+
                         await context.SaveChangesAsync();
                     }
                 }
             }
+
         }
     }
 }

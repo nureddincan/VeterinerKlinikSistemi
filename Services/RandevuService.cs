@@ -439,5 +439,23 @@ namespace VeterinerKlinikSistemi.Services
             asiModel.EvcilHayvanId = randevu.EvcilHayvanId;
             return await _hayvanService.VeterinerAsiKaydiEkleAsync(asiModel);
         }
+
+        // ==================== KLİNİK SAHİBİ YETKİ KONTROLÜ ====================
+
+        public async Task<(bool KlinikSahibiMi, VeterinerHekim? Hekim, Klinik? Klinik)> KlinikSahibiBilgisiGetirAsync(
+            string appUserId)
+        {
+            var hekim = await _context.VeterinerHekimler
+                .Include(v => v.Klinik)
+                .FirstOrDefaultAsync(v => v.AppUserId == appUserId);
+
+            if (hekim == null || hekim.Klinik == null)
+            {
+                return (false, null, null);
+            }
+
+            bool klinikSahibiMi = hekim.Klinik.SahipUserId == appUserId;
+            return (klinikSahibiMi, hekim, hekim.Klinik);
+        }
     }
 }

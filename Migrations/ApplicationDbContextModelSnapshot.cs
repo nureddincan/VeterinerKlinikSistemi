@@ -403,6 +403,9 @@ namespace VeterinerKlinikSistemi.Migrations
                     b.Property<TimeOnly>("KapanisSaati")
                         .HasColumnType("time without time zone");
 
+                    b.Property<string>("SahipUserId")
+                        .HasColumnType("text");
+
                     b.Property<string>("Telefon")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -410,7 +413,66 @@ namespace VeterinerKlinikSistemi.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SahipUserId");
+
                     b.ToTable("Klinikler");
+                });
+
+            modelBuilder.Entity("VeterinerKlinikSistemi.Models.Entities.KlinikDavet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CalismaSaatleriJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DavetEdenUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DavetEdilenEmail")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KlinikId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OlusturulmaTarihiUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SeciliHizmetIdlerJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SonGecerlilikTarihiUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UzmanlikAlani")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KlinikId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("KlinikDavetler");
                 });
 
             modelBuilder.Entity("VeterinerKlinikSistemi.Models.Entities.Randevu", b =>
@@ -603,6 +665,27 @@ namespace VeterinerKlinikSistemi.Migrations
                 {
                     b.HasOne("VeterinerKlinikSistemi.Models.Entities.Klinik", "Klinik")
                         .WithMany("Hizmetler")
+                        .HasForeignKey("KlinikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Klinik");
+                });
+
+            modelBuilder.Entity("VeterinerKlinikSistemi.Models.Entities.Klinik", b =>
+                {
+                    b.HasOne("VeterinerKlinikSistemi.Models.Entities.AppUser", "Sahip")
+                        .WithMany()
+                        .HasForeignKey("SahipUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Sahip");
+                });
+
+            modelBuilder.Entity("VeterinerKlinikSistemi.Models.Entities.KlinikDavet", b =>
+                {
+                    b.HasOne("VeterinerKlinikSistemi.Models.Entities.Klinik", "Klinik")
+                        .WithMany()
                         .HasForeignKey("KlinikId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

@@ -1,5 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using VeterinerKlinikSistemi.Models.Entities
+@inject VeterinerKlinikSistemi.Services.IKlinikYonetimService KlinikService
 @inject UserManager<AppUser> UserManager
 @* Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini
 Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez; 
@@ -79,9 +80,24 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
                                     var aktifKullanici = await UserManager.GetUserAsync(User);
+                                    var bekleyenDavetler = aktifKullanici?.Email != null
+                                        ? await KlinikService.KullanicininBekleyenDavetleriniGetirAsync(aktifKullanici.Email)
+                                        : new List<VeterinerKlinikSistemi.Models.Entities.KlinikDavet>();
+
                                     <li class="nav-item d-flex align-items-center me-3 text-white">
                                         <span>Merhaba, <strong>@(aktifKullanici?.TamAd ?? User.Identity.Name)</strong></span>
                                     </li>
+
+                                    @if (bekleyenDavetler.Any())
+                                    {
+                                        <li class="nav-item me-3 d-flex align-items-center">
+                                            <a class="btn btn-warning btn-sm fw-semibold" asp-controller="Davet" asp-action="Kabul"
+                                               asp-route-token="@bekleyenDavetler.First().Token">
+                                                Klinik Davetim (@bekleyenDavetler.Count)
+                                            </a>
+                                        </li>
+                                    }
+
                                     <li class="nav-item">
                                         <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="d-inline">
                                             <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
