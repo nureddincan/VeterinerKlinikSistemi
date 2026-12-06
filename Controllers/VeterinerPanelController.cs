@@ -114,6 +114,39 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Detay), new { id = randevuId });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AsiDuzenle(int randevuId, int asiId)
+        {
+            var model = await _randevuService.HekimAsiDuzenleModeliGetirAsync(randevuId, asiId, AktifKullaniciId());
+            if (model == null)
+            {
+                TempData["Hata"] = "Aşı kaydı bulunamadı veya bu kaydı düzenleme yetkiniz yok.";
+                return RedirectToAction(nameof(Detay), new { id = randevuId });
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsiDuzenle(AsiKaydiDuzenleViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var sonuc = await _randevuService.HekimRandevudanAsiGuncelleAsync(model, AktifKullaniciId());
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError(string.Empty, sonuc.Mesaj);
+                return View(model);
+            }
+
+            TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Detay), new { id = model.RandevuId });
+        }
+
         // ==================== KLİNİK SAHİBİ YÖNETİM PANELİ (YALNIZCA KLİNİK SAHİBİ) ====================
 
         [HttpGet]

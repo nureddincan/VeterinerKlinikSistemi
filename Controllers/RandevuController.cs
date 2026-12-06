@@ -76,6 +76,46 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Randevu Düzenleme Ekranı (Randevu Al formu düzenleme modunda kullanılır)
+        [HttpGet]
+        public async Task<IActionResult> Duzenle(int id)
+        {
+            var (model, mesaj) = await _randevuService.UyeRandevuDuzenleModeliGetirAsync(id, AktifKullaniciId());
+            if (model == null)
+            {
+                TempData["Hata"] = mesaj;
+                return RedirectToAction(nameof(Index));
+            }
+
+            var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
+            await DropdownlariDoldurAsync(hayvanlar);
+            return View("Al", model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Duzenle(RandevuDuzenleViewModel model)
+        {
+            var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
+
+            if (!ModelState.IsValid)
+            {
+                await DropdownlariDoldurAsync(hayvanlar);
+                return View("Al", model);
+            }
+
+            var sonuc = await _randevuService.UyeRandevuGuncelleAsync(model, AktifKullaniciId());
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError(string.Empty, sonuc.Mesaj);
+                await DropdownlariDoldurAsync(hayvanlar);
+                return View("Al", model);
+            }
+
+            TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> IptalEt(int id)
@@ -113,9 +153,21 @@ namespace VeterinerKlinikSistemi.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> UygunSaatler(int veterinerHekimId, int hizmetId, DateOnly tarih)
+        public async Task<IActionResult> UygunSaatler(int veterinerHekimId, int hizmetId, DateOnly tarih, int? haricRandevuId = null)
         {
-            var sonuc = await _randevuService.UygunSaatleriHesaplaAsync(veterinerHekimId, hizmetId, tarih);
+            // Düzenleme modunda randevunun kendi saati "dolu" görünmesin. Yalnızca kullanıcının kendi
+            // düzenlenebilir randevusu hariç tutulabilir (başka üyenin randevu ID'si yazılırsa yok sayılır).
+            if (haricRandevuId.HasValue)
+            {
+                var (sahipliModel, _) = await _randevuService.UyeRandevuDuzenleModeliGetirAsync(
+                    haricRandevuId.Value, AktifKullaniciId());
+                if (sahipliModel == null)
+                {
+                    haricRandevuId = null;
+                }
+            }
+
+            var sonuc = await _randevuService.UygunSaatleriHesaplaAsync(veterinerHekimId, hizmetId, tarih, haricRandevuId);
             return Json(new
             {
                 basarili = sonuc.Basarili,

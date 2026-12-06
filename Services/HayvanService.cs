@@ -208,6 +208,92 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Aşı beyanı silindi.");
         }
 
+        // Hayvan sahibinin düzenleme formunu doldurmak için aşı beyanını getirir.
+        // IDOR Koruması: Yalnızca kullanıcının kendi hayvanına ait "Sahip Beyanı" kayıtları döner.
+        public async Task<AsiBeyaniDuzenleViewModel?> AsiBeyaniDuzenleModeliGetirAsync(int asiId, string sahipId)
+        {
+            var asi = await _context.AsiKayitlari
+                .AsNoTracking()
+                .Include(a => a.EvcilHayvan)
+                .FirstOrDefaultAsync(a => a.Id == asiId
+                                          && a.EvcilHayvan!.SahipId == sahipId
+                                          && !a.VeterinerOnayliMi);
+
+            if (asi == null)
+            {
+                return null;
+            }
+
+            return new AsiBeyaniDuzenleViewModel
+            {
+                Id = asi.Id,
+                EvcilHayvanId = asi.EvcilHayvanId,
+                HayvanAdi = asi.EvcilHayvan!.Ad,
+                AsiAdi = asi.AsiAdi,
+                YapildigiTarih = asi.YapildigiTarih
+            };
+        }
+
+        // Hayvan sahibi yalnızca kendi eklediği "Sahip Beyanı" kaydını güncelleyebilir; klinik onaylı kayıtlar değiştirilemez.
+        public async Task<(bool Basarili, string Mesaj)> AsiBeyaniGuncelleAsync(AsiBeyaniDuzenleViewModel model, string sahipId)
+        {
+            var asi = await _context.AsiKayitlari
+                .Include(a => a.EvcilHayvan)
+                .FirstOrDefaultAsync(a => a.Id == model.Id && a.EvcilHayvan!.SahipId == sahipId);
+
+            if (asi == null)
+            {
+                return (false, "Aşı kaydı bulunamadı veya bu işlem için yetkiniz yok.");
+            }
+
+            if (asi.VeterinerOnayliMi)
+            {
+                return (false, "Klinik onaylı resmi aşı kayıtları hayvan sahibi tarafından düzenlenemez.");
+            }
+
+            if (model.YapildigiTarih > DateOnly.FromDateTime(DateTime.Today))
+            {
+                return (false, "Geçmiş aşı beyanında yapıldığı tarih bugünden ileri olamaz.");
+            }
+
+            asi.AsiAdi = model.AsiAdi.Trim();
+            asi.YapildigiTarih = model.YapildigiTarih;
+            // EvcilHayvanId formdan alınmaz: kayıt başka bir hayvana taşınamaz.
+
+            await _context.SaveChangesAsync();
+            return (true, "Aşı beyanı güncellendi.");
+        }
+
+        // Veteriner hekimin resmi (klinik onaylı) aşı kaydını güncellemesi.
+        // Yetki (randevu hekime mi ait, aşı o randevudaki hastaya mı ait) RandevuService içinde kontrol edilir.
+        public async Task<(bool Basarili, string Mesaj)> VeterinerAsiKaydiGuncelleAsync(AsiKaydiDuzenleViewModel model)
+        {
+            var asi = await _context.AsiKayitlari
+                .FirstOrDefaultAsync(a => a.Id == model.Id && a.EvcilHayvanId == model.EvcilHayvanId);
+
+            if (asi == null)
+            {
+                return (false, "Aşı kaydı bulunamadı.");
+            }
+
+            if (!asi.VeterinerOnayliMi)
+            {
+                return (false, "Sahip beyanı kayıtları veteriner hekim tarafından düzenlenemez.");
+            }
+
+            if (model.SonrakiDozTarihi.HasValue && model.SonrakiDozTarihi.Value <= model.YapildigiTarih)
+            {
+                return (false, "Sonraki doz tarihi, aşının yapıldığı tarihten sonra olmalıdır.");
+            }
+
+            asi.AsiAdi = model.AsiAdi.Trim();
+            asi.YapildigiTarih = model.YapildigiTarih;
+            asi.SonrakiDozTarihi = model.SonrakiDozTarihi;
+
+            await _context.SaveChangesAsync();
+            return (true, "Klinik onaylı aşı kaydı güncellendi.");
+        }
+
         // ==================== DOSYA YARDIMCI METOTLARI ====================
 
         private async Task<(bool Basarili, string HataVeyaYol)> FotografKaydetAsync(IFormFile dosya) // Evcil hayvan fotoğrafını kaydeden metot, dosya boyutu ve uzantısını kontrol eder, ardından dosyayı sunucuda belirli bir klasöre kaydeder ve dosyanın yolunu döndürür

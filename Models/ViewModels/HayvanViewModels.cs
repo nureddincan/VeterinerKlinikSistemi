@@ -68,4 +68,19 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         [Display(Name = "Sonraki Doz Tarihi")]
         public DateOnly? SonrakiDozTarihi { get; set; }
     }
+
+    // Hayvan sahibinin kendi "Sahip Beyanı" aşı kaydını düzenlemesi için
+    public class AsiBeyaniDuzenleViewModel : GecmisAsiBeyaniViewModel
+    {
+        public int Id { get; set; } // Düzenlenen aşı kaydının ID'si
+        public string HayvanAdi { get; set; } = string.Empty; // Yalnızca ekranda göstermek için
+    }
+
+    // Veteriner hekimin randevu üzerinden "Klinik Onaylı" aşı kaydını düzenlemesi için
+    public class AsiKaydiDuzenleViewModel : AsiKaydiEkleViewModel
+    {
+        public int Id { get; set; } // Düzenlenen aşı kaydının ID'si
+        public int RandevuId { get; set; } // Yetki kontrolü randevu üzerinden yapılır (IDOR koruması)
+        public string HayvanAdi { get; set; } = string.Empty; // Yalnızca ekranda göstermek için
+    }
 }

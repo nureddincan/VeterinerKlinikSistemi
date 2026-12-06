@@ -29,6 +29,12 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public TimeOnly BaslangicSaati { get; set; }
     }
 
+    // Üyenin mevcut randevusunu düzenlemesi için (Randevu Al formu ile aynı alanlar + randevu ID'si)
+    public class RandevuDuzenleViewModel : RandevuOlusturViewModel
+    {
+        public int Id { get; set; } // Düzenlenen randevunun ID'si
+    }
+
     public class UygunSaatSlotDto
     {
         public string Baslangic { get; set; } = string.Empty; // "09:30"

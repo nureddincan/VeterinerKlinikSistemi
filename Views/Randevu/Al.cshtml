@@ -1,18 +1,31 @@
 @model VeterinerKlinikSistemi.Models.ViewModels.RandevuOlusturViewModel
+@using VeterinerKlinikSistemi.Models.ViewModels
 @{
-    ViewData["Title"] = "Yeni Randevu Al";
+    // Aynı form hem yeni randevu hem de mevcut randevuyu düzenleme için kullanılır
+    var duzenleModel = Model as RandevuDuzenleViewModel;
+    var duzenlemeModu = duzenleModel != null;
+    ViewData["Title"] = duzenlemeModu ? "Randevuyu Düzenle" : "Yeni Randevu Al";
 }
 
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Yeni Veteriner Randevusu Oluştur</h5>
+                <h5 class="mb-0">@(duzenlemeModu ? "Randevuyu Düzenle" : "Yeni Veteriner Randevusu Oluştur")</h5>
                 <a asp-action="Index" class="btn btn-sm btn-light">Randevularım</a>
             </div>
             <div class="card-body">
-                <form asp-action="Al" method="post" id="randevuForm">
+                <form asp-action="@(duzenlemeModu ? "Duzenle" : "Al")" method="post" id="randevuForm">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    @if (duzenlemeModu)
+                    {
+                        <input type="hidden" name="Id" value="@duzenleModel!.Id" />
+                        <div class="alert alert-warning">
+                            Randevunuzda yapacağınız değişiklik sonrasında randevu tekrar <strong>"Onay Bekliyor"</strong>
+                            durumuna düşer ve veteriner hekimin yeniden onaylaması gerekir.
+                        </div>
+                    }
 
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -69,7 +82,7 @@
                     <div class="mt-4 d-flex justify-content-end gap-2">
                         <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
                         <button type="submit" class="btn btn-success px-4" id="kaydetBtn" disabled>
-                            Randevuyu Onayla
+                            @(duzenlemeModu ? "Değişiklikleri Kaydet" : "Randevuyu Onayla")
                         </button>
                     </div>
                 </form>
@@ -92,8 +105,18 @@
 
         let hizmetCache = [];
 
-        klinikSelect.addEventListener('change', async function () {
-            const klinikId = this.value;
+        // Sayfa yeniden açıldığında (düzenleme modu veya sunucu doğrulama hatası) önceki seçimler geri yüklenir
+        const baslangicSecimi = {
+            hizmetId: '@(Model.HizmetId > 0 ? Model.HizmetId.ToString() : "")',
+            hekimId: '@(Model.VeterinerHekimId > 0 ? Model.VeterinerHekimId.ToString() : "")',
+            saat: '@(Model.BaslangicSaati != default ? Model.BaslangicSaati.ToString("HH:mm") : "")'
+        };
+        const haricRandevuId = '@(duzenleModel?.Id.ToString() ?? "")';
+
+        klinikSelect.addEventListener('change', hizmetleriYukle);
+
+        async function hizmetleriYukle() {
+            const klinikId = klinikSelect.value;
             hizmetSelect.innerHTML = '<option value="">Yükleniyor...</option>';
             hizmetSelect.disabled = true;
             hekimSelect.innerHTML = '<option value="">-- Önce Hizmet Seçiniz --</option>';
@@ -112,11 +135,13 @@
                 hizmetSelect.innerHTML += `<option value="${h.id}">${h.ad} (${h.sureDakika} dk - ${h.ucret} ₺)</option>`;
             });
             hizmetSelect.disabled = false;
-        });
+        }
 
-        hizmetSelect.addEventListener('change', async function () {
+        hizmetSelect.addEventListener('change', hekimleriYukle);
+
+        async function hekimleriYukle() {
             const klinikId = klinikSelect.value;
-            const hizmetId = this.value;
+            const hizmetId = hizmetSelect.value;
             hekimSelect.innerHTML = '<option value="">Yükleniyor...</option>';
             hekimSelect.disabled = true;
             kaydetBtn.disabled = true;
@@ -136,7 +161,7 @@
                 hekimSelect.innerHTML += `<option value="${v.id}">${v.adSoyad} (${v.uzmanlik})</option>`;
             });
             hekimSelect.disabled = false;
-        });
+        }
 
         hekimSelect.addEventListener('change', saatleriYukle);
         tarihInput.addEventListener('change', saatleriYukle);
@@ -153,7 +178,9 @@
 
             slotAlani.innerHTML = '<span class="text-primary">Uygun saatler hesaplanıyor...</span>';
 
-            const res = await fetch(`/Randevu/UygunSaatler?veterinerHekimId=${hekimId}&hizmetId=${hizmetId}&tarih=${tarih}`);
+            let url = `/Randevu/UygunSaatler?veterinerHekimId=${hekimId}&hizmetId=${hizmetId}&tarih=${tarih}`;
+            if (haricRandevuId) url += `&haricRandevuId=${haricRandevuId}`; // Düzenlemede kendi saatimiz dolu görünmesin
+            const res = await fetch(url);
             const data = await res.json();
 
             if (!data.saatler || data.saatler.length === 0) {
@@ -190,5 +217,24 @@
                 });
             });
         }
+
+        async function oncekiSecimleriGeriYukle() {
+            if (!klinikSelect.value) return;
+
+            await hizmetleriYukle();
+            if (!baslangicSecimi.hizmetId) return;
+            hizmetSelect.value = baslangicSecimi.hizmetId;
+
+            await hekimleriYukle();
+            if (!baslangicSecimi.hekimId) return;
+            hekimSelect.value = baslangicSecimi.hekimId;
+
+            await saatleriYukle();
+            if (!baslangicSecimi.saat) return;
+            const oncekiSlot = document.querySelector(`.slot-btn[data-saat="${baslangicSecimi.saat}"]`);
+            if (oncekiSlot) oncekiSlot.click();
+        }
+
+        oncekiSecimleriGeriYukle();
     </script>
 }

@@ -90,7 +90,7 @@ Model.Id
                                     <th>Sonraki Doz</th>
                                     <th>Kaynak</th>
                                     <th>Durum</th>
-                                    <th style="width: 100px;">İşlem</th>
+                                    <th style="width: 150px;">İşlem</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -128,12 +128,16 @@ Model.Id
                                         <td>
                                             @if (!asi.VeterinerOnayliMi)
                                             {
-                                                <form asp-action="AsiSil" method="post"
-                                                      onsubmit="return confirm('Bu aşı beyanını silmek istediğinize emin misiniz?');">
-                                                    <input type="hidden" name="id" value="@asi.Id" />
-                                                    <input type="hidden" name="hayvanId" value="@Model.Id" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                                </form>
+                                                <div class="d-flex gap-1">
+                                                    <a asp-action="AsiDuzenle" asp-route-id="@asi.Id"
+                                                       class="btn btn-sm btn-outline-warning">Düzenle</a>
+                                                    <form asp-action="AsiSil" method="post"
+                                                          onsubmit="return confirm('Bu aşı beyanını silmek istediğinize emin misiniz?');">
+                                                        <input type="hidden" name="id" value="@asi.Id" />
+                                                        <input type="hidden" name="hayvanId" value="@Model.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                                    </form>
+                                                </div>
                                             }
                                             else
                                             {

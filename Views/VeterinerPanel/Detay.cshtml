@@ -157,6 +157,7 @@
                                 <th>Yapılış</th>
                                 <th>Sonraki Doz</th>
                                 <th>Kaynak</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -174,6 +175,15 @@
                                         else
                                         {
                                             <span class="badge bg-secondary">Sahip Beyanı</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        @* Yalnızca klinik onaylı kayıtlar, aktif (onaylı/tamamlanmış) randevu üzerinden düzenlenebilir *@
+                                        @if (asi.VeterinerOnayliMi
+                                             && (Model.Durum == RandevuDurumu.Onaylandi || Model.Durum == RandevuDurumu.Tamamlandi))
+                                        {
+                                            <a asp-action="AsiDuzenle" asp-route-randevuId="@Model.RandevuId" asp-route-asiId="@asi.Id"
+                                               class="btn btn-sm btn-outline-success">Düzenle</a>
                                         }
                                     </td>
                                 </tr>

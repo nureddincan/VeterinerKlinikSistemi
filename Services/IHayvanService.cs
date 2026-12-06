@@ -15,5 +15,8 @@ namespace VeterinerKlinikSistemi.Services
         Task<(bool Basarili, string Mesaj)> AsiKaydiEkleAsync(GecmisAsiBeyaniViewModel model, string sahipId);
         Task<(bool Basarili, string Mesaj)> VeterinerAsiKaydiEkleAsync(AsiKaydiEkleViewModel model);
         Task<(bool Basarili, string Mesaj)> AsiKaydiSilAsync(int asiId, string sahipId);
+        Task<AsiBeyaniDuzenleViewModel?> AsiBeyaniDuzenleModeliGetirAsync(int asiId, string sahipId);
+        Task<(bool Basarili, string Mesaj)> AsiBeyaniGuncelleAsync(AsiBeyaniDuzenleViewModel model, string sahipId);
+        Task<(bool Basarili, string Mesaj)> VeterinerAsiKaydiGuncelleAsync(AsiKaydiDuzenleViewModel model);
     }
 }

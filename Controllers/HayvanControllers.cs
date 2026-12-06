@@ -136,6 +136,39 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Detay), new { id = model.EvcilHayvanId });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AsiDuzenle(int id)
+        {
+            // IDOR Koruması: Servis yalnızca kullanıcının kendi "Sahip Beyanı" kaydını döndürür
+            var model = await _hayvanService.AsiBeyaniDuzenleModeliGetirAsync(id, AktifKullaniciId());
+            if (model == null)
+            {
+                return NotFound();
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsiDuzenle(AsiBeyaniDuzenleViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var sonuc = await _hayvanService.AsiBeyaniGuncelleAsync(model, AktifKullaniciId());
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError(string.Empty, sonuc.Mesaj);
+                return View(model);
+            }
+
+            TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Detay), new { id = model.EvcilHayvanId });
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AsiSil(int id, int hayvanId)
