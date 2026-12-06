@@ -12,7 +12,7 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public string KapanisSaati { get; set; } = string.Empty;
         public int HizmetSayisi { get; set; }
         public int HekimSayisi { get; set; }
-        public List<HizmetOzetDto> Hizmetler { get; set; } = new();
+        public List<HizmetOzetDto> Hizmetler { get; set; } = new(); // Klinik hizmetlerini temsil eden özet DTO listesi
     }
 
     public class HizmetOzetDto // Klinik hizmetlerini temsil eden özet DTO

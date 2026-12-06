@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinikSistemi.Models.Entities
 {
-    public enum RandevuDurumu
+    public enum RandevuDurumu // Randevu durumlarını temsil eden enum. Bu enum, randevuların farklı durumlarını belirtmek için kullanılır. Örneğin, bir randevu beklemede, onaylanmış, reddedilmiş, tamamlanmış veya iptal edilmiş olabilir. Bu enum, randevu yönetimi ve durum takibi için önemlidir.
     {
         Bekliyor = 0,
         Onaylandi = 1,
@@ -12,7 +12,7 @@ namespace VeterinerKlinikSistemi.Models.Entities
         IptalEdildi = 4
     }
 
-    public class Randevu
+    public class Randevu // Randevu bilgilerini temsil eden entity. Bu sınıf, randevuların veritabanında nasıl saklanacağını ve ilişkili olduğu diğer entitylerle olan ilişkilerini belirtir. Randevu, bir evcil hayvanın belirli bir klinikte belirli bir hizmet için belirli bir veteriner hekimle yaptığı randevuyu temsil eder.
     {
         public int Id { get; set; }
 

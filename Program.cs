@@ -59,10 +59,10 @@ builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IKlinikYonetimService
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, VeterinerKlinikSistemi.Services.HayvanService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IRandevuService, VeterinerKlinikSistemi.Services.RandevuService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IApiRaporService, VeterinerKlinikSistemi.Services.ApiRaporService>();
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddMcpServer()
-    .WithHttpTransport()
-    .WithToolsFromAssembly();
+builder.Services.AddHttpContextAccessor(); // HttpContextAccessor, HTTP bağlamına (HttpContext) erişim sağlayan bir hizmettir. Bu, uygulamanın herhangi bir yerinde mevcut HTTP isteği ve yanıt bilgilerine erişim sağlar. Örneğin, kullanıcı kimlik doğrulama bilgilerini veya istek başlıklarını almak için kullanılabilir.
+builder.Services.AddMcpServer() // MCP sunucusunu ekler ve yapılandırır. Bu, MCP istemcilerinin (örneğin MCP Inspector veya Claude Desktop) sunucuya bağlanmasını ve araçları kullanmasını sağlar.
+    .WithHttpTransport() // MCP sunucusunun HTTP üzerinden iletişim kurmasını sağlar. Bu, MCP istemcilerinin HTTP protokolü kullanarak sunucuya bağlanmasını ve veri alışverişi yapmasını sağlar.
+    .WithToolsFromAssembly(); // MCP sunucusuna, belirtilen derlemede (assembly) bulunan araçları ekler. Bu, MCP istemcilerinin bu araçları kullanabilmesini sağlar. Örneğin, VeterinerKlinikMcpTools.cs dosyasında tanımlanan araçlar bu şekilde MCP sunucusuna eklenir.
 
 var app = builder.Build();
 
@@ -83,8 +83,7 @@ app.UseRouting();
 app.UseAuthentication(); // Kullanıcı kimlik doğrulamasını etkinleştirir. Bu, kullanıcıların sisteme giriş yapmasını ve kimliklerini doğrulamasını sağlar. 
 app.UseAuthorization(); // Kullanıcı yetkilendirmesini etkinleştirir. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol eder ve yetkisiz erişimleri engeller.
 
-
-app.MapMcp("/mcp"); // MCP (Modular Control Panel) araçlarını "/mcp" yoluna yönlendirir. Bu, MCP araçlarının belirli bir URL yolunda erişilebilir olmasını sağlar ve HTTP isteklerini ilgili MCP controller ve action metodlarına yönlendirir.
+app.MapMcp("/mcp"); // MCP (Model Context Protocol) sunucusunu "/mcp" yoluna yönlendirir. Bu, MCP istemcilerinin (örneğin MCP Inspector veya Claude Desktop) bu yol üzerinden sunucuya bağlanmasını ve araçları kullanmasını sağlar.
 
 app.MapStaticAssets();
 
