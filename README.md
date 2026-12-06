@@ -15,7 +15,7 @@ Projenin veritabanı mimarisi, **Crow's Foot** notasyonu kullanılarak tasarlanm
 
 ## 📋 İş Kuralları ve Veritabanı Mantığı
 
-Veritabanı, aşağıdaki 35 temel iş kuralına sadık kalınarak tasarlanmıştır:
+Veritabanı, aşağıdaki 36 temel iş kuralına sadık kalınarak tasarlanmıştır:
 
 <details>
 <summary><strong>İş Kurallarını Görüntülemek İçin Tıklayınız</strong></summary>
@@ -47,7 +47,7 @@ Veritabanı, aşağıdaki 35 temel iş kuralına sadık kalınarak tasarlanmış
 25. Bir kullanıcıya bağlı olmayan evcil hayvan kaydı bulunamaz.
 26. Bir evcil hayvanın en az sıfır en çok çok sayıda aşı kaydı olabilir. Bir aşı kaydı yalnızca bir evcil hayvana aittir.
 27. Bir evcil hayvana bağlı olmayan aşı kaydı bulunamaz.
-28. Klinik onaylı resmi aşı kayıtları (VeterinerOnayliMi = true) yalnızca veteriner hekim tarafından oluşturulabilir ve hayvan sahibi tarafından silinemez; hayvan sahibi yalnızca kendi beyanına dayalı (VeterinerOnayliMi = false) geçmiş aşı kayıtlarını ekleyip silebilir.
+28. Klinik onaylı resmi aşı kayıtları (VeterinerOnayliMi = true) yalnızca veteriner hekim tarafından oluşturulabilir ve düzenlenebilir; hekim bu işlemi yalnızca kendisine atanmış randevudaki hasta için yapabilir. Bu kayıtlar hayvan sahibi tarafından düzenlenemez ve silinemez. Hayvan sahibi yalnızca kendi beyanına dayalı (VeterinerOnayliMi = false) geçmiş aşı kayıtlarını ekleyebilir, düzenleyebilir ve silebilir; sonraki doz tarihini yalnızca veteriner hekim belirleyebilir.
 29. Bir evcil hayvan en az sıfır en çok çok sayıda randevuya sahip olabilir. Bir randevuda yalnızca bir evcil hayvan bulunur.
 30. Bir hizmet en az sıfır en çok çok sayıda randevuda yer alabilir. Bir randevuda yalnızca bir hizmet bulunur.
 31. Bir veteriner hekim en az sıfır en çok çok sayıda randevuya atanabilir. Bir randevuda yalnızca bir veteriner hekim bulunur.
@@ -55,6 +55,7 @@ Veritabanı, aşağıdaki 35 temel iş kuralına sadık kalınarak tasarlanmış
 33. Bir randevu, yalnızca ilgili veteriner hekimin o günkü müsaitlik saatleri içerisinde ve hekimin verebildiği hizmetler kapsamında oluşturulabilir.
 34. Bir kullanıcı (Uye), yalnızca kendisine ait evcil hayvanlar için randevu oluşturabilir ve yalnızca kendi hayvanlarının kayıtlarını görüntüleyebilir.
 35. Bir veteriner hekim, yalnızca kendisine atanmış randevuların durumunu güncelleyebilir ve muayene notu girebilir. klinik ayarlarını ve personel davetlerini ise yalnızca ilgili kliniğin sahibi (SahipUserId) yönetebilir.
+36. Bir kullanıcı (Uye), yalnızca kendisine ait, başlangıç zamanı geçmemiş ve durumu Bekliyor veya Onaylandi olan randevularını düzenleyebilir. Düzenlenen randevu 32 ve 33. kurallara göre yeniden doğrulanır (randevunun kendi eski saati çakışma sayılmaz), ücreti ve süresi seçilen hizmete göre yeniden belirlenir ve durumu tekrar Bekliyor olur.
 
 </details>
 
@@ -118,7 +119,7 @@ Veritabanı, aşağıdaki 35 temel iş kuralına sadık kalınarak tasarlanmış
     ```
 
     ```bash
-    dotnet user-secrets set "Mcp:ApiKey" "VetKlinikMcp2026GizliAnahtar"
+    dotnet user-secrets set "Mcp:ApiKey" "KENDI_GIZLI_ANAHTARINIZ"
     ```
 
 3.  Uygulamayı ve Veritabanını Başlatın
