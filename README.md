@@ -98,7 +98,7 @@ Veritabanı, aşağıdaki 35 temel iş kuralına sadık kalınarak tasarlanmış
 1.  Terminali açıp depoyu klonlayın ve proje dizinine girin:
 
     ```bash
-    git clone https://github.com/kullaniciadin/VeterinerKlinikSistemi.git
+    git clone https://github.com/nureddincan/VeterinerKlinikSistemi.git
     ```
 
     ```bash
