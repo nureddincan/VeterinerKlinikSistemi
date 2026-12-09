@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Models.ViewModels;
@@ -10,6 +11,7 @@ namespace VeterinerKlinikSistemi.Services
         private readonly ApplicationDbContext _context;
         private readonly IHayvanService _hayvanService;
         private static readonly TimeSpan TurkiyeUtcFarki = TimeSpan.FromHours(3);
+        private const string CakismaMesaji = "Seçilen saat aralığı artık müsait değil. Lütfen başka bir saat seçin.";
 
         public RandevuService(ApplicationDbContext context, IHayvanService hayvanService)
         {
@@ -44,6 +46,22 @@ namespace VeterinerKlinikSistemi.Services
                 .ToListAsync();
         }
 
+        private async Task<(bool HizmetiVeriyor, ICollection<HekimMusaitlik> MusaitlikSaatleri)?>
+            HekiminHizmetVeMesaiBilgileriniGetirAsync(int hekimId, int klinikId, int hizmetId)
+        {
+            var hekim = await _context.VeterinerHekimler
+                .AsNoTracking()
+                .Where(v => v.Id == hekimId && v.KlinikId == klinikId)
+                .Select(v => new
+                {
+                    HizmetiVeriyor = v.VerebildigiHizmetler.Any(h => h.Id == hizmetId),
+                    v.MusaitlikSaatleri
+                })
+                .FirstOrDefaultAsync();
+
+            return hekim == null ? null : (hekim.HizmetiVeriyor, hekim.MusaitlikSaatleri);
+        }
+
         public async Task<(bool Basarili, string Mesaj, List<UygunSaatSlotDto> Saatler)> UygunSaatleriHesaplaAsync(
             int veterinerHekimId, int hizmetId, DateOnly tarih, int? haricRandevuId = null)
         {
@@ -53,17 +71,20 @@ namespace VeterinerKlinikSistemi.Services
                 return (false, "Seçilen hizmet bulunamadı.", new());
             }
 
-            var hekim = await _context.VeterinerHekimler
-                .Include(v => v.MusaitlikSaatleri)
-                .FirstOrDefaultAsync(v => v.Id == veterinerHekimId && v.KlinikId == hizmet.KlinikId);
+            var hekim = await HekiminHizmetVeMesaiBilgileriniGetirAsync(veterinerHekimId, hizmet.KlinikId, hizmetId);
 
             if (hekim == null)
             {
                 return (false, "Seçilen veteriner hekim bulunamadı.", new());
             }
 
+            if (!hekim.Value.HizmetiVeriyor)
+            {
+                return (false, "Seçilen veteriner hekim bu hizmeti vermemektedir.", new());
+            }
+
             // İlgili gün için hekimin çalışma saatini bul
-            var gunlukMesai = hekim.MusaitlikSaatleri.FirstOrDefault(m => m.Gun == tarih.DayOfWeek);
+            var gunlukMesai = hekim.Value.MusaitlikSaatleri.FirstOrDefault(m => m.Gun == tarih.DayOfWeek);
             if (gunlukMesai == null)
             {
                 return (false, "Veteriner hekim seçilen günde çalışmamaktadır.", new());
@@ -157,7 +178,10 @@ namespace VeterinerKlinikSistemi.Services
             };
 
             _context.Randevular.Add(yeniRandevu);
-            await _context.SaveChangesAsync();
+            if (!await RandevuyuKaydetAsync(yeniRandevu))
+            {
+                return (false, CakismaMesaji);
+            }
 
             return (true, "Randevu talebiniz oluşturuldu. Veteriner hekim onayı bekleniyor.");
         }
@@ -230,8 +254,37 @@ namespace VeterinerKlinikSistemi.Services
             randevu.SureDakika = kontrol.Hizmet.SureDakika;
             randevu.Durum = RandevuDurumu.Bekliyor;          // Değişiklik sonrası yeniden hekim onayı gerekir
 
-            await _context.SaveChangesAsync();
+            if (!await RandevuyuKaydetAsync(randevu))
+            {
+                return (false, CakismaMesaji);
+            }
+
             return (true, "Randevunuz güncellendi. Veteriner hekimin yeniden onayı bekleniyor.");
+        }
+
+        private async Task<bool> RandevuyuKaydetAsync(Randevu randevu)
+        {
+            try
+            {
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                    { SqlState: PostgresErrorCodes.DeadlockDetected })
+                {
+                    // PostgreSQL'in geri aldığı eşzamanlı yazmayı bir kez yeniden dene.
+                    await _context.SaveChangesAsync();
+                }
+
+                return true;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: Randevu.CakismaKisitiAdi })
+            {
+                _context.Entry(randevu).State = EntityState.Detached;
+                return false;
+            }
         }
 
         private static (bool Basarili, string Mesaj) DuzenlenebilirMi(Randevu randevu)
@@ -272,12 +325,10 @@ namespace VeterinerKlinikSistemi.Services
                 return Hata("Seçilen hizmet bu klinikte bulunmuyor.");
             }
 
-            var hekim = await _context.VeterinerHekimler
-                .Include(v => v.VerebildigiHizmetler)
-                .Include(v => v.MusaitlikSaatleri)
-                .FirstOrDefaultAsync(v => v.Id == model.VeterinerHekimId && v.KlinikId == model.KlinikId);
+            var hekim = await HekiminHizmetVeMesaiBilgileriniGetirAsync(
+                model.VeterinerHekimId, model.KlinikId, model.HizmetId);
 
-            if (hekim == null || !hekim.VerebildigiHizmetler.Any(h => h.Id == model.HizmetId))
+            if (hekim == null || !hekim.Value.HizmetiVeriyor)
             {
                 return Hata("Seçilen veteriner hekim bu hizmeti vermemektedir.");
             }
@@ -297,7 +348,7 @@ namespace VeterinerKlinikSistemi.Services
             var bitisSaati = TimeOnly.FromTimeSpan(bitisSpan);
 
             // 4. Hekim haftalık müsaitlik ve mesai taşma kontrolü
-            var gunlukMesai = hekim.MusaitlikSaatleri.FirstOrDefault(m => m.Gun == model.Tarih.DayOfWeek);
+            var gunlukMesai = hekim.Value.MusaitlikSaatleri.FirstOrDefault(m => m.Gun == model.Tarih.DayOfWeek);
             if (gunlukMesai == null)
             {
                 return Hata("Veteriner hekim seçilen günde hizmet vermemektedir.");
@@ -322,7 +373,7 @@ namespace VeterinerKlinikSistemi.Services
 
             if (cakismaVar)
             {
-                return Hata("Seçilen saat aralığında veteriner hekimin başka bir randevusu bulunmaktadır.");
+                return Hata(CakismaMesaji);
             }
 
             return (true, string.Empty, hizmet, baslangicUtc, bitisUtc);
@@ -485,7 +536,10 @@ namespace VeterinerKlinikSistemi.Services
             }
 
             randevu.Durum = yeniDurum;
-            await _context.SaveChangesAsync();
+            if (!await RandevuyuKaydetAsync(randevu))
+            {
+                return (false, CakismaMesaji);
+            }
 
             var mesaj = yeniDurum == RandevuDurumu.Onaylandi
                 ? "Randevu onaylandı."

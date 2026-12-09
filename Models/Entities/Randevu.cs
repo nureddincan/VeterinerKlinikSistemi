@@ -14,6 +14,8 @@ namespace VeterinerKlinikSistemi.Models.Entities
 
     public class Randevu // Randevu bilgilerini temsil eden entity. Bu sınıf, randevuların veritabanında nasıl saklanacağını ve ilişkili olduğu diğer entitylerle olan ilişkilerini belirtir. Randevu, bir evcil hayvanın belirli bir klinikte belirli bir hizmet için belirli bir veteriner hekimle yaptığı randevuyu temsil eder.
     {
+        internal const string CakismaKisitiAdi = "EX_Randevular_Hekim_AktifSaatAraligi";
+
         public int Id { get; set; }
 
         // PostgreSQL timestamptz uyumluluğu için UTC olarak saklanır

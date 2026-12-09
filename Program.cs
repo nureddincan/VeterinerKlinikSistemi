@@ -29,28 +29,28 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 // Yetkisiz erişimlerde yönlendirilecek Türkçe sayfalar
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Hesap/GirisYap";
-    options.LogoutPath = "/Hesap/CikisYap";
-    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
-    options.Events.OnRedirectToLogin = context =>
+    options.LoginPath = "/Hesap/GirisYap"; // Yetkisiz erişim durumunda kullanıcıyı login sayfasına yönlendiren yol. Bu, kullanıcıların sisteme giriş yapmasını ve kimlik doğrulamasını tamamlamasını sağlar.
+    options.LogoutPath = "/Hesap/CikisYap"; // Kullanıcı çıkış yaptığında yönlendirilecek yol. Bu, kullanıcıların sisteme giriş yaptıktan sonra çıkış işlemi gerçekleştirmesini sağlar.
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi"; // Yetkisiz erişim durumunda kullanıcıyı erişim engellendi sayfasına yönlendiren yol. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izni olmadığında bilgilendirilmesini sağlar.
+    options.Events.OnRedirectToLogin = context => // Yetkisiz erişim durumunda kullanıcıyı login sayfasına yönlendiren olay işleyici
     {
-        if (context.Request.Path.StartsWithSegments("/api")) // API istekleri için yönlendirme yerine 401 Unauthorized döndürür
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/mcp") ) // API istekleri için yönlendirme yerine 401 Unauthorized döndürür
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized; // Yetkisiz erişim durumunda 401 Unauthorized HTTP durum kodunu döndürür. Bu, API istemcilerine yetkisiz erişim olduğunu bildirir ve yönlendirme yapılmaz.
-            return Task.CompletedTask;
+            return Task.CompletedTask; // Task.CompletedTask döndürülür. Bu, asenkron işlemin tamamlandığını belirtir ve çağıran metoda geri dönülmesini sağlar.
         }
-        context.Response.Redirect(context.RedirectUri);
-        return Task.CompletedTask;
+        context.Response.Redirect(context.RedirectUri); // Yetkisiz erişim durumunda kullanıcıyı belirlenen login sayfasına yönlendirir. Bu, kullanıcıların sisteme giriş yapmasını ve kimlik doğrulamasını tamamlamasını sağlar.
+        return Task.CompletedTask; // Yönlendirme işlemi tamamlandığında, Task.CompletedTask döndürülür. Bu, asenkron işlemin tamamlandığını belirtir ve çağıran metoda geri dönülmesini sağlar.
     };
-    options.Events.OnRedirectToAccessDenied = context =>
+    options.Events.OnRedirectToAccessDenied = context => // Yetkisiz erişim durumunda kullanıcıyı erişim engellendi sayfasına yönlendiren olay işleyici
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/mcp")) // API istekleri için yönlendirme yerine 403 Forbidden döndürür
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         }
-        context.Response.Redirect(context.RedirectUri);
-        return Task.CompletedTask;
+        context.Response.Redirect(context.RedirectUri); // Yetkisiz erişim durumunda kullanıcıyı belirlenen erişim engellendi sayfasına yönlendirir. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izni olmadığında bilgilendirilmesini sağlar.
+        return Task.CompletedTask; // Yönlendirme işlemi tamamlandığında, Task.CompletedTask döndürülür. Bu, asenkron işlemin tamamlandığını belirtir ve çağıran metoda geri dönülmesini sağlar.
     };
 });
 builder.Services.AddControllersWithViews();
@@ -63,6 +63,16 @@ builder.Services.AddHttpContextAccessor(); // HttpContextAccessor, HTTP bağlam�
 builder.Services.AddMcpServer() // MCP sunucusunu ekler ve yapılandırır. Bu, MCP istemcilerinin (örneğin MCP Inspector veya Claude Desktop) sunucuya bağlanmasını ve araçları kullanmasını sağlar.
     .WithHttpTransport() // MCP sunucusunun HTTP üzerinden iletişim kurmasını sağlar. Bu, MCP istemcilerinin HTTP protokolü kullanarak sunucuya bağlanmasını ve veri alışverişi yapmasını sağlar.
     .WithToolsFromAssembly(); // MCP sunucusuna, belirtilen derlemede (assembly) bulunan araçları ekler. Bu, MCP istemcilerinin bu araçları kullanabilmesini sağlar. Örneğin, VeterinerKlinikMcpTools.cs dosyasında tanımlanan araçlar bu şekilde MCP sunucusuna eklenir.
+
+builder.Services.AddAuthorization(options =>
+{ // Yetkilendirme politikalarını yapılandırır. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol etmek için kullanılır.
+    options.AddPolicy("McpErisim", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        // MCP erişimi için kimlik doğrulaması gerektiren bir politika ekler. Bu, MCP istemcilerinin sunucuya bağlanmadan önce kimlik doğrulamasını tamamlamasını zorunlu kılar.
+    });
+});
+
 
 var app = builder.Build();
 
@@ -83,7 +93,7 @@ app.UseRouting();
 app.UseAuthentication(); // Kullanıcı kimlik doğrulamasını etkinleştirir. Bu, kullanıcıların sisteme giriş yapmasını ve kimliklerini doğrulamasını sağlar. 
 app.UseAuthorization(); // Kullanıcı yetkilendirmesini etkinleştirir. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol eder ve yetkisiz erişimleri engeller.
 
-app.MapMcp("/mcp"); // MCP (Model Context Protocol) sunucusunu "/mcp" yoluna yönlendirir. Bu, MCP istemcilerinin (örneğin MCP Inspector veya Claude Desktop) bu yol üzerinden sunucuya bağlanmasını ve araçları kullanmasını sağlar.
+app.MapMcp("/mcp").RequireAuthorization("McpErisim"); // MCP sunucusunu "/mcp" yoluna yönlendirir ve "McpErisim" yetkilendirme politikasını uygular. Bu, MCP istemcilerinin bu yola erişmeden önce kimlik doğrulamasını tamamlamasını zorunlu kılar.
 
 app.MapStaticAssets();
 
