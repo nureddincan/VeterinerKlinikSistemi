@@ -4,78 +4,97 @@
     bool davetliKayitMi = !string.IsNullOrWhiteSpace(Model?.DavetToken);
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">@(davetliKayitMi ? "Veteriner Hekim Hesabı Oluştur" : "Üye Kayıt Formu")</h4>
+<div class="hesap-kutusu row g-0 mt-lg-3">
+    <div class="col-lg-5 hesap-yan d-none d-lg-block">
+        @if (davetliKayitMi)
+        {
+            <h3 class="mb-3">Ekibe katılın</h3>
+            <p class="mb-0">
+                <strong>@ViewBag.DavetKlinikAdi</strong> sizi veteriner hekim olarak davet etti. Hesabınızı oluşturduğunuzda
+                kliniğe otomatik olarak ekleneceksiniz.
+            </p>
+        }
+        else
+        {
+            <h3 class="mb-3">Aramıza katılın</h3>
+            <p class="mb-0">Üyelik ücretsizdir. Kayıt olduktan sonra:</p>
+            <ul>
+                <li>Birden fazla evcil hayvan ekleyebilirsiniz</li>
+                <li>Uygun saatleri görüp randevu alabilirsiniz</li>
+                <li>Aşı geçmişini ve yaklaşan dozları takip edebilirsiniz</li>
+            </ul>
+        }
+    </div>
+
+    <div class="col-lg-7 hesap-form">
+        <h2 class="mb-1">@(davetliKayitMi ? "Hekim Hesabı Oluştur" : "Üye Ol")</h2>
+        <p class="text-muted mb-4">Bilgilerinizi eksiksiz doldurun.</p>
+
+        @if (davetliKayitMi)
+        {
+            <div class="alert alert-info small d-lg-none">
+                <strong>@ViewBag.DavetKlinikAdi</strong> kliniğinin davetiyle kayıt oluyorsunuz.
             </div>
-            <div class="card-body p-4">
-                @if (davetliKayitMi)
-                {
-                    <div class="alert alert-info small">
-                        <strong>@ViewBag.DavetKlinikAdi</strong> kliniğinin davetiyle kayıt oluyorsunuz.
-                        Kendi ad-soyad ve parolanızı belirlediğinizde kliniğe otomatik ekleneceksiniz.
-                    </div>
-                }
+        }
 
-                <form asp-action="KayitOl" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                    <input type="hidden" asp-for="DavetToken" />
+        <form asp-action="KayitOl" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="DavetToken" />
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Ad" class="form-label"></label>
-                            <input asp-for="Ad" class="form-control" placeholder="Örn: Ahmet" />
-                            <span asp-validation-for="Ad" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Soyad" class="form-label"></label>
-                            <input asp-for="Soyad" class="form-control" placeholder="Örn: Yılmaz" />
-                            <span asp-validation-for="Soyad" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
-                        @if (davetliKayitMi)
-                        {
-                            <input asp-for="Email" class="form-control bg-light" readonly />
-                        }
-                        else
-                        {
-                            <input asp-for="Email" class="form-control" placeholder="ornek@email.com" />
-                        }
-                        <span asp-validation-for="Email" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Telefon" class="form-label"></label>
-                        <input asp-for="Telefon" class="form-control" placeholder="05XX XXX XX XX" />
-                        <span asp-validation-for="Telefon" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Parola" class="form-label"></label>
-                        <input asp-for="Parola" class="form-control" />
-                        <span asp-validation-for="Parola" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="ParolaTekrar" class="form-label"></label>
-                        <input asp-for="ParolaTekrar" class="form-control" />
-                        <span asp-validation-for="ParolaTekrar" class="text-danger small"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">
-                        @(davetliKayitMi ? "Hesabımı Oluştur ve Daveti Kabul Et" : "Kayıt Ol")
-                    </button>
-                </form>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" placeholder="Ahmet" autocomplete="given-name" />
+                    <span asp-validation-for="Ad" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Soyad" class="form-label"></label>
+                    <input asp-for="Soyad" class="form-control" placeholder="Yılmaz" autocomplete="family-name" />
+                    <span asp-validation-for="Soyad" class="text-danger small"></span>
+                </div>
             </div>
-            <div class="card-footer text-center bg-light">
-                <small>Zaten hesabınız var mı? <a asp-action="GirisYap">Giriş Yapın</a></small>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    @if (davetliKayitMi)
+                    {
+                        <input asp-for="Email" class="form-control" readonly />
+                    }
+                    else
+                    {
+                        <input asp-for="Email" class="form-control" placeholder="ornek@email.com" autocomplete="email" />
+                    }
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Telefon" class="form-label"></label>
+                    <input asp-for="Telefon" class="form-control" placeholder="05XX XXX XX XX" autocomplete="tel" />
+                    <span asp-validation-for="Telefon" class="text-danger small"></span>
+                </div>
             </div>
-        </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Parola" class="form-label"></label>
+                    <input asp-for="Parola" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Parola" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-4">
+                    <label asp-for="ParolaTekrar" class="form-label"></label>
+                    <input asp-for="ParolaTekrar" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ParolaTekrar" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                @(davetliKayitMi ? "Hesabımı Oluştur ve Daveti Kabul Et" : "Kayıt Ol")
+            </button>
+        </form>
+
+        <p class="text-center text-muted small mt-4 mb-0">
+            Zaten hesabınız var mı? <a asp-action="GirisYap" class="fw-semibold">Giriş yapın</a>
+        </p>
     </div>
 </div>
 

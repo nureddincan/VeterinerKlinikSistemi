@@ -3,9 +3,12 @@
     ViewData["Title"] = "Evcil Hayvanlarım";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Evcil Hayvanlarım</h2>
-    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+<div class="sayfa-baslik">
+    <div>
+        <h2>Evcil Hayvanlarım</h2>
+        <p>Kayıtlı hayvanlarınız, yaklaşan aşıları ve aşı karneleri.</p>
+    </div>
+    <a asp-action="Ekle" class="btn btn-primary">Yeni Hayvan Ekle</a>
 </div>
 
 @if (TempData["Basari"] != null)
@@ -19,63 +22,68 @@
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
-        Henüz kayıtlı evcil hayvanınız bulunmuyor. Randevu oluşturabilmek için önce evcil hayvanınızı ekleyin.
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h5 class="mb-2">Henüz kayıtlı bir evcil hayvanınız yok</h5>
+            <p class="text-muted mb-4">Randevu alabilmek için önce evcil hayvanınızı eklemelisiniz.</p>
+            <a asp-action="Ekle" class="btn btn-primary">İlk hayvanımı ekle</a>
+        </div>
     </div>
 }
 else
 {
-    <div class="row g-4">
+    <div class="row g-3 g-lg-4">
         @foreach (var hayvan in Model)
         {
+            var bugun = DateOnly.FromDateTime(DateTime.Today);
             var yaklasanAsi = hayvan.AsiKayitlari
-                .Where(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= DateOnly.FromDateTime(DateTime.Today))
+                .Where(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= bugun)
                 .OrderBy(a => a.SonrakiDozTarihi)
                 .FirstOrDefault();
 
-            <div class="col-md-6 col-lg-4">
-                <div class="card shadow-sm h-100">
+            // Yaşı yıl/ay olarak hesapla
+            var aySayisi = (bugun.Year - hayvan.DogumTarihi.Year) * 12 + bugun.Month - hayvan.DogumTarihi.Month;
+            if (bugun.Day < hayvan.DogumTarihi.Day) aySayisi--;
+            var yasMetni = aySayisi >= 12 ? $"{aySayisi / 12} yaş" : $"{Math.Max(aySayisi, 0)} aylık";
+
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
                     @if (!string.IsNullOrEmpty(hayvan.FotoUrl))
                     {
-                        <img src="@hayvan.FotoUrl" class="card-img-top" alt="@hayvan.Ad"
-                             style="height: 220px; object-fit: cover;" />
+                        <img src="@hayvan.FotoUrl" class="card-img-top hayvan-foto" alt="@hayvan.Ad" />
                     }
                     else
                     {
-                        <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 220px;">
-                            <span>Fotoğraf Yok (@hayvan.Tur)</span>
-                        </div>
+                        <div class="hayvan-foto-yok" aria-hidden="true">@hayvan.Ad.Substring(0, 1).ToUpper()</div>
                     }
                     <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
                             <h5 class="card-title mb-0">@hayvan.Ad</h5>
                             <span class="badge bg-secondary">@hayvan.Tur</span>
                         </div>
-                        <p class="card-text small text-muted mb-2">
-                            <strong>Irk:</strong> @hayvan.Irk <br />
-                            <strong>Doğum Tarihi:</strong> @hayvan.DogumTarihi.ToString("dd.MM.yyyy") <br />
-                            <strong>Kilo:</strong> @hayvan.Kilo kg
-                        </p>
+                        <p class="text-muted small mb-3">@hayvan.Irk &middot; @yasMetni &middot; @hayvan.Kilo kg</p>
 
                         @if (yaklasanAsi != null)
                         {
-                            <div class="alert alert-warning py-1 px-2 small mb-0">
-                                <strong>Yaklaşan Aşı:</strong> @yaklasanAsi.AsiAdi
-                                (@yaklasanAsi.SonrakiDozTarihi?.ToString("dd.MM.yyyy"))
+                            <div class="small p-2 rounded" style="background:#fcf1de; color:#74450f;">
+                                <strong>Sıradaki aşı:</strong> @yaklasanAsi.AsiAdi,
+                                @yaklasanAsi.SonrakiDozTarihi?.ToString("dd.MM.yyyy")
                             </div>
                         }
+                        else
+                        {
+                            <div class="small text-muted">Planlanmış bir aşı bulunmuyor.</div>
+                        }
                     </div>
-                    <div class="card-footer bg-white d-flex justify-content-between">
-                        <a asp-action="Detay" asp-route-id="@hayvan.Id" class="btn btn-sm btn-outline-primary">
-                            Aşı Takvimi (@hayvan.AsiKayitlari.Count)
+                    <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+                        <a asp-action="Detay" asp-route-id="@hayvan.Id" class="btn btn-sm btn-primary">
+                            Aşı karnesi (@hayvan.AsiKayitlari.Count)
                         </a>
-                        <div>
-                            <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning">Düzenle</a>
-                            <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('@hayvan.Ad isimli kaydı silmek istediğinize emin misiniz?');">
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                        </div>
+                        <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-outline-secondary ms-auto">Düzenle</a>
+                        <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('@hayvan.Ad isimli kaydı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
                     </div>
                 </div>
             </div>

@@ -39,8 +39,9 @@ namespace VeterinerKlinikSistemi.Controllers
 
         // Randevu Alma Ekranı
         [HttpGet]
-        public async Task<IActionResult> Al()
+        public async Task<IActionResult> Al(int? klinikId)
         {
+            // klinikId: ana sayfadaki klinik kartından gelindiyse o klinik önceden seçili gelir
             var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
             if (!hayvanlar.Any())
             {
@@ -49,7 +50,7 @@ namespace VeterinerKlinikSistemi.Controllers
             }
 
             await DropdownlariDoldurAsync(hayvanlar);
-            return View(new RandevuOlusturViewModel());
+            return View(new RandevuOlusturViewModel { KlinikId = klinikId ?? 0 });
         }
 
         [HttpPost]

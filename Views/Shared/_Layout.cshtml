@@ -3,140 +3,171 @@
 @inject VeterinerKlinikSistemi.Services.IKlinikYonetimService KlinikService
 @inject UserManager<AppUser> UserManager
 @* Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini
-Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez; 
+Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez;
 UserManager adlı servisi sayfada kullanıma hazırlar. *@
+@{
+    // Menüde bulunulan sayfayı vurgulamak için aktif controller/action adları okunur
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var aktifAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string Aktif(string controller, string? action = null) =>
+        aktifController == controller && (action == null || aktifAction == action) ? "aktif" : "";
+}
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VeterinerKlinikSistemi</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] | VetKlinik</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg ust-menu">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Veteriner Klinik Sistemi</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="marka-ikon" aria-hidden="true">
+                        @* Basit pati çizimi *@
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <ellipse cx="6" cy="9" rx="2.2" ry="2.8" />
+                            <ellipse cx="10.2" cy="5.6" rx="2.2" ry="2.8" />
+                            <ellipse cx="13.8" cy="5.6" rx="2.2" ry="2.8" />
+                            <ellipse cx="18" cy="9" rx="2.2" ry="2.8" />
+                            <path d="M12 11c-3 0-6.5 3.6-6.5 6.4 0 1.8 1.4 2.6 3 2.6 1.4 0 2.3-.8 3.5-.8s2.1.8 3.5.8c1.6 0 3-.8 3-2.6C18.5 14.6 15 11 12 11z" />
+                        </svg>
+                    </span>
+                    <span>
+                        VetKlinik
+                        <small>Klinik ve Randevu Platformu</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
+                        aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="anaMenu">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <ul class="navbar-nav ms-lg-4 me-auto mb-2 mb-lg-0 gap-lg-1">
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @Aktif("Home")" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="klinikler">Klinikler</a>
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-warning fw-semibold" href="#" role="button"
-                                   data-bs-toggle="dropdown">
-                                    Admin Paneli
+                                <a class="nav-link dropdown-toggle @Aktif("Admin")" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">
+                                    Yönetim
                                 </a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Yönetim Özeti</a>
-                                    </li>
-                                    <li>
-                                        <hr class="dropdown-divider" />
-                                    </li>
-                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Klinikler">Klinikler</a>
-                                    </li>
-                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Hizmetler">Hizmetler</a>
-                                    </li>
-                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Veterinerler">Veteriner
-                                        Hekimler</a></li>
-                                    </ul>
-                                </li>
-                            }
-                            @if (User.IsInRole("Veteriner"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-success fw-semibold" asp-controller="VeterinerPanel"
-                                       asp-action="Index">
-                                        Hekim Paneli (Randevular)
-                                    </a>
-                                </li>
-                            }
+                                <ul class="dropdown-menu shadow-sm">
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Genel Bakış</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Klinikler">Klinikler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Hizmetler">Hizmetler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Veterinerler">Veteriner Hekimler</a></li>
+                                </ul>
+                            </li>
+                        }
+                        @if (User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @Aktif("VeterinerPanel")" asp-controller="VeterinerPanel" asp-action="Index">
+                                    Hekim Paneli
+                                </a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @Aktif("Hayvan")" asp-controller="Hayvan" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @Aktif("Randevu", "Index")" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var aktifKullanici = await UserManager.GetUserAsync(User);
+                            var bekleyenDavetler = aktifKullanici?.Email != null
+                                ? await KlinikService.KullanicininBekleyenDavetleriniGetirAsync(aktifKullanici.Email)
+                                : new List<KlinikDavet>();
+                            var tamAd = aktifKullanici?.TamAd ?? User.Identity.Name ?? "";
+                            var basHarfler = string.Concat(tamAd.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                .Take(2).Select(p => char.ToUpper(p[0])));
+
                             @if (User.IsInRole("Uye"))
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Hayvan" asp-action="Index">Hayvanlarım</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Randevu" asp-action="Index">Randevularım</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-primary fw-semibold" asp-controller="Randevu" asp-action="Al">+
-                                        Randevu Al</a>
-                                    </li>
-                                }
-                            </ul>
-                            <ul class="navbar-nav ms-auto">
-                                @if (User.Identity?.IsAuthenticated == true)
-                                {
-                                    var aktifKullanici = await UserManager.GetUserAsync(User);
-                                    var bekleyenDavetler = aktifKullanici?.Email != null
-                                        ? await KlinikService.KullanicininBekleyenDavetleriniGetirAsync(aktifKullanici.Email)
-                                        : new List<VeterinerKlinikSistemi.Models.Entities.KlinikDavet>();
+                                <a class="btn btn-primary btn-sm px-3" asp-controller="Randevu" asp-action="Al">Randevu Al</a>
+                            }
 
-                                    <li class="nav-item d-flex align-items-center me-3 text-white">
-                                        <span>Merhaba, <strong>@(aktifKullanici?.TamAd ?? User.Identity.Name)</strong></span>
-                                    </li>
+                            @if (bekleyenDavetler.Any())
+                            {
+                                <a class="btn btn-outline-primary btn-sm" asp-controller="Davet" asp-action="Kabul"
+                                   asp-route-token="@bekleyenDavetler.First().Token">
+                                    Klinik daveti (@bekleyenDavetler.Count)
+                                </a>
+                            }
 
-                                    @if (bekleyenDavetler.Any())
-                                    {
-                                        <li class="nav-item me-3 d-flex align-items-center">
-                                            <a class="btn btn-warning btn-sm fw-semibold" asp-controller="Davet" asp-action="Kabul"
-                                               asp-route-token="@bekleyenDavetler.First().Token">
-                                                Klinik Davetim (@bekleyenDavetler.Count)
-                                            </a>
-                                        </li>
-                                    }
-
-                                    <li class="nav-item">
-                                        <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="d-inline">
-                                            <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
-                                        </form>
-                                    </li>
-                                }
-                                else
-                                {
-                                    <li class="nav-item me-2">
-                                        <a class="btn btn-outline-light btn-sm" asp-controller="Hesap" asp-action="GirisYap">Giriş
-                                            Yap</a>
-                                        </li>
-                                        <li class="nav-item">
-                                            <a class="btn btn-light btn-sm text-primary fw-semibold" asp-controller="Hesap"
-                                               asp-action="KayitOl">Kayıt Ol</a>
-                                        </li>
-                                    }
-                                </ul>
+                            <div class="d-flex align-items-center gap-2 ms-lg-2">
+                                <span class="kullanici-rozet" title="@tamAd">@basHarfler</span>
+                                <span class="fw-semibold small text-truncate" style="max-width: 160px;">@tamAd</span>
+                                <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="ms-auto ms-lg-1">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Çıkış</button>
+                                </form>
                             </div>
-                        </div>
-                    </nav>
-                </header>
-
-                <div class="container">
-                    <main role="main" class="pb-3">
-                        @RenderBody()
-                    </main>
-                </div>
-
-                <footer class="border-top footer text-muted mt-5 py-3">
-                    <div class="container text-center">
-                        © 2026 - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-secondary btn-sm px-3" asp-controller="Hesap" asp-action="GirisYap">Giriş Yap</a>
+                            <a class="btn btn-primary btn-sm px-3" asp-controller="Hesap" asp-action="KayitOl">Üye Ol</a>
+                        }
                     </div>
-                </footer>
+                </div>
+            </div>
+        </nav>
+    </header>
 
-                <script src="~/lib/jquery/dist/jquery.min.js"></script>
-                <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-                <script src="~/js/site.js" asp-append-version="true"></script>
-                @await RenderSectionAsync("Scripts", required: false)
-            </body>
+    @* Ana sayfa kendi tam genişlikteki bölümlerini çizer; diğer sayfalar ortalanmış container içinde gösterilir *@
+    @if (ViewData["TamGenislik"] as bool? == true)
+    {
+        <main role="main" class="sayfa-icerik pt-0">
+            @RenderBody()
+        </main>
+    }
+    else
+    {
+        <main role="main" class="sayfa-icerik">
+            <div class="container">
+                @RenderBody()
+            </div>
+        </main>
+    }
 
-        </html>
+    <footer class="alt-bilgi">
+        <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+            <span>&copy; @DateTime.Now.Year VetKlinik &middot; Veteriner Klinik ve Randevu Platformu</span>
+            <span>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="klinikler">Klinikler</a>
+                <span class="mx-2">&middot;</span>
+                <a asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+            </span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+
+</html>

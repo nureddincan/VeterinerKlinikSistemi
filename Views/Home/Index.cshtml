@@ -1,8 +1,243 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<VeterinerKlinikSistemi.Models.Entities.Klinik>
+@{
+    ViewData["Title"] = "Veteriner Klinikleri";
+    ViewData["TamGenislik"] = true; // Bu sayfa kendi bölümlerini tam genişlikte çizer
+
+    var girisYapildi = User.Identity?.IsAuthenticated == true;
+    // Randevu butonu ziyaretçiye ve üyeye gösterilir; ziyaretçi önce giriş ekranına yönlendirilir
+    var randevuButonuGoster = !girisYapildi || User.IsInRole("Uye");
+    var simdi = TimeOnly.FromDateTime(DateTime.Now);
+
+    var toplamHekim = Model.Sum(k => k.VeterinerHekimler.Count);
+    var toplamHizmet = Model.Sum(k => k.Hizmetler.Count);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="giris-bolumu">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="ust-etiket">Klinik ara &middot; Online randevu &middot; Aşı takibi</span>
+                <h1 class="mb-3">Evcil dostunuz için doğru kliniği bulun, randevunuzu online alın.</h1>
+                <p class="lead mb-4">
+                    Sistemdeki veteriner kliniklerinin hizmetlerini, ücretlerini ve hekimlerini karşılaştırın.
+                    Size uygun saati seçin; muayene notları ve aşı karnesi tek hesapta saklansın.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#klinikler" class="btn btn-primary btn-lg px-4">Klinikleri İncele</a>
+                    @if (!girisYapildi)
+                    {
+                        <a asp-controller="Hesap" asp-action="KayitOl" class="btn btn-outline-secondary btn-lg px-4">Ücretsiz Üye Ol</a>
+                    }
+                    else if (User.IsInRole("Uye"))
+                    {
+                        <a asp-controller="Hayvan" asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Hayvanlarım</a>
+                    }
+                    else if (User.IsInRole("Veteriner"))
+                    {
+                        <a asp-controller="VeterinerPanel" asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Hekim Paneli</a>
+                    }
+                    else if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Yönetim Paneli</a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="platform-ozet">
+                    <div>
+                        <strong>@Model.Count</strong>
+                        <span>Klinik</span>
+                    </div>
+                    <div>
+                        <strong>@toplamHekim</strong>
+                        <span>Veteriner hekim</span>
+                    </div>
+                    <div>
+                        <strong>@toplamHizmet</strong>
+                        <span>Hizmet</span>
+                    </div>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    Kliniğinizi sisteme eklemek için yönetici ile iletişime geçin. Klinik sahibi, kendi hekim kadrosunu
+                    davet bağlantısıyla oluşturabilir.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="klinikler" class="py-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+            <div>
+                <h2 class="mb-1">Klinikler</h2>
+                <p class="text-muted mb-0">Ada, adrese veya hizmete göre arayabilirsiniz.</p>
+            </div>
+            @if (Model.Any())
+            {
+                <div class="klinik-arama">
+                    <label for="klinikAra" class="visually-hidden">Klinik ara</label>
+                    <input type="search" id="klinikAra" class="form-control" placeholder="Örn. Serdivan, aşı, diş..." autocomplete="off" />
+                </div>
+            }
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="card">
+                <div class="card-body text-center text-muted py-5">Henüz sisteme kayıtlı bir klinik bulunmuyor.</div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4" id="klinikListesi">
+                @foreach (var klinik in Model)
+                {
+                    var hizmetler = klinik.Hizmetler.OrderBy(h => h.Ucret).ToList();
+                    var hekimSayisi = klinik.VeterinerHekimler.Count;
+                    var uzmanliklar = klinik.VeterinerHekimler
+                        .Select(v => v.UzmanlikAlani)
+                        .Where(u => !string.IsNullOrWhiteSpace(u))
+                        .Distinct().ToList();
+                    var randevuyaAcik = hekimSayisi > 0 && hizmetler.Any();
+                    var suAnAcik = simdi >= klinik.AcilisSaati && simdi < klinik.KapanisSaati;
+                    // Arama kutusu bu metin içinde arar
+                    var aramaMetni = $"{klinik.Ad} {klinik.Adres} {string.Join(" ", hizmetler.Select(h => h.Ad))} {string.Join(" ", uzmanliklar)}";
+
+                    <div class="col-md-6 col-xl-4 klinik-kolon" data-arama="@aramaMetni.ToLower(new System.Globalization.CultureInfo("tr-TR"))">
+                        <article class="klinik-kart">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <h3 class="h5 mb-0">@klinik.Ad</h3>
+                                @if (suAnAcik)
+                                {
+                                    <span class="badge bg-success flex-shrink-0">Şu an açık</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary flex-shrink-0">Kapalı</span>
+                                }
+                            </div>
+
+                            <ul class="klinik-bilgi">
+                                <li><span>Adres</span>@klinik.Adres</li>
+                                <li><span>Telefon</span><a href="tel:@klinik.Telefon.Replace(" ", "")">@klinik.Telefon</a></li>
+                                <li><span>Saatler</span>@klinik.AcilisSaati.ToString("HH:mm") &ndash; @klinik.KapanisSaati.ToString("HH:mm")</li>
+                                <li>
+                                    <span>Hekimler</span>
+                                    @(hekimSayisi > 0 ? $"{hekimSayisi} veteriner hekim" : "Henüz hekim yok")
+                                    @if (uzmanliklar.Any())
+                                    {
+                                        <div class="small text-muted">@string.Join(", ", uzmanliklar)</div>
+                                    }
+                                </li>
+                            </ul>
+
+                            @if (hizmetler.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    @foreach (var hizmet in hizmetler.Take(4))
+                                    {
+                                        <span class="hizmet-cip" title="@hizmet.SureDakika dk">@hizmet.Ad &middot; @hizmet.Ucret.ToString("N0") ₺</span>
+                                    }
+                                    @if (hizmetler.Count > 4)
+                                    {
+                                        <span class="hizmet-cip soluk">+@(hizmetler.Count - 4) hizmet</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="small text-muted mb-3">Bu klinik henüz hizmet tanımlamadı.</p>
+                            }
+
+                            <div class="klinik-kart-alt">
+                                @if (hizmetler.Any())
+                                {
+                                    <div class="small text-muted">
+                                        En düşük ücret <strong class="text-body">@hizmetler.First().Ucret.ToString("N0") ₺</strong>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span></span>
+                                }
+
+                                @if (randevuButonuGoster && randevuyaAcik)
+                                {
+                                    <a asp-controller="Randevu" asp-action="Al" asp-route-klinikId="@klinik.Id" class="btn btn-primary btn-sm px-3">Randevu Al</a>
+                                }
+                                else if (!randevuyaAcik)
+                                {
+                                    <span class="small text-muted">Randevuya kapalı</span>
+                                }
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+
+            <div id="sonucYok" class="card d-none">
+                <div class="card-body text-center text-muted py-4">Aramanıza uygun klinik bulunamadı.</div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <h2 class="mb-4">Randevu nasıl alınır?</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="adim">
+                    <div class="adim-no">1</div>
+                    <div>
+                        <h6 class="mb-1">Üye olun, hayvanınızı ekleyin</h6>
+                        <p class="text-muted mb-0">Türü, ırkı, doğum tarihi ve kilosuyla birlikte. İsterseniz fotoğrafını da yükleyin.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="adim">
+                    <div class="adim-no">2</div>
+                    <div>
+                        <h6 class="mb-1">Klinik, hizmet ve hekim seçin</h6>
+                        <p class="text-muted mb-0">Sistem hizmet süresini hesaba katarak yalnızca boş saatleri listeler.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="adim">
+                    <div class="adim-no">3</div>
+                    <div>
+                        <h6 class="mb-1">Hekim onayını bekleyin</h6>
+                        <p class="text-muted mb-0">Onaylanan randevunuzu ve aşı takviminizi hesabınızdan takip edin.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Klinik kartlarını ad, adres, hizmet ve uzmanlık alanına göre süzer
+        const aramaKutusu = document.getElementById('klinikAra');
+        if (aramaKutusu) {
+            const kolonlar = document.querySelectorAll('.klinik-kolon');
+            const sonucYok = document.getElementById('sonucYok');
+
+            aramaKutusu.addEventListener('input', function () {
+                const aranan = this.value.trim().toLocaleLowerCase('tr-TR');
+                let gorunen = 0;
+                kolonlar.forEach(k => {
+                    const eslesti = !aranan || k.dataset.arama.includes(aranan);
+                    k.classList.toggle('d-none', !eslesti);
+                    if (eslesti) gorunen++;
+                });
+                sonucYok.classList.toggle('d-none', gorunen > 0);
+            });
+        }
+    </script>
+}

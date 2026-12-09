@@ -570,6 +570,11 @@ namespace VeterinerKlinikSistemi.Services
                 return (false, "Muayene notu alanı boş bırakılamaz.");
             }
 
+            if (muayeneNotu.Length > 1000)
+            {
+                return (false, "Muayene notu en fazla 1000 karakter olabilir.");
+            }
+
             randevu.MuayeneNotu = muayeneNotu.Trim();
             randevu.Durum = RandevuDurumu.Tamamlandi;
             await _context.SaveChangesAsync();

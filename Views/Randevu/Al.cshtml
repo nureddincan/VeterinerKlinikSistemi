@@ -10,9 +10,9 @@
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">@(duzenlemeModu ? "Randevuyu Düzenle" : "Yeni Veteriner Randevusu Oluştur")</h5>
-                <a asp-action="Index" class="btn btn-sm btn-light">Randevularım</a>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Randevularım</a>
             </div>
             <div class="card-body">
                 <form asp-action="@(duzenlemeModu ? "Duzenle" : "Al")" method="post" id="randevuForm">

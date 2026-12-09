@@ -99,16 +99,29 @@ namespace VeterinerKlinikSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AsiEkle(int randevuId, [Bind(Prefix = "YeniAsiFormu")] AsiKaydiEkleViewModel asiModel)
+        public async Task<IActionResult> AsiEkle(
+    int randevuId,
+    [Bind(Prefix = "YeniAsiFormu")] AsiKaydiEkleViewModel asiModel)
         {
-            if (string.IsNullOrWhiteSpace(asiModel.AsiAdi))
+            var kullaniciId = AktifKullaniciId();
+
+            if (!ModelState.IsValid)
             {
-                TempData["Hata"] = "Aşı adı alanı zorunludur.";
-                return RedirectToAction(nameof(Detay), new { id = randevuId });
+                var detay = await _randevuService.HekimRandevuDetayGetirAsync(
+                    randevuId, kullaniciId);
+
+                if (detay == null)
+                {
+                    TempData["Hata"] = "Randevu bulunamadı veya bu randevuyu görüntüleme yetkiniz yok.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                detay.YeniAsiFormu = asiModel;
+                return View(nameof(Detay), detay);
             }
 
             var sonuc = await _randevuService.HekimRandevudanAsiEkleAsync(
-                randevuId, AktifKullaniciId(), asiModel);
+                randevuId, kullaniciId, asiModel);
 
             TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
             return RedirectToAction(nameof(Detay), new { id = randevuId });

@@ -3,9 +3,12 @@
     ViewData["Title"] = "Hizmet Yönetimi";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Klinik Hizmetleri ve Tarifeler</h2>
-    <a asp-action="HizmetEkle" class="btn btn-success">+ Yeni Hizmet Ekle</a>
+<div class="sayfa-baslik">
+    <div>
+        <h2>Klinik Hizmetleri ve Tarifeler</h2>
+        <p>Kliniklerin sunduğu işlemler, süreleri ve ücretleri.</p>
+    </div>
+    <a asp-action="HizmetEkle" class="btn btn-primary">Yeni Hizmet Ekle</a>
 </div>
 
 @if (TempData["Basari"] != null)
@@ -18,7 +21,7 @@
 }
 
 <div class="table-responsive">
-    <table class="table table-bordered table-hover align-middle">
+    <table class="table table-hover align-middle">
         <thead class="table-light">
             <tr>
                 <th>Klinik</th>
@@ -39,10 +42,10 @@
                     <td>@hizmet.SureDakika dk</td>
                     <td>@hizmet.Ucret.ToString("C2")</td>
                     <td>
-                        <a asp-action="HizmetDuzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <a asp-action="HizmetDuzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                         <form asp-action="HizmetSil" asp-route-id="@hizmet.Id" method="post" class="d-inline"
                               onsubmit="return confirm('Bu hizmeti silmek istediğinize emin misiniz?');">
-                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                         </form>
                     </td>
                 </tr>

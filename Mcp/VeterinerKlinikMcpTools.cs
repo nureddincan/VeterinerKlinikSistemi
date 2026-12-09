@@ -41,7 +41,7 @@ namespace VeterinerKlinikSistemi.Mcp
 
         // ==================== YETKİLENDİRME YARDIMCISI ====================
 
-        private async Task<(AppUser? Kullanici, string? Hata)> YetkiliUyeGetirAsync() // YetkiliUyeGetirAsync metodu, MCP araçlarını kullanan kullanıcının yetkili bir "Uye" (Hayvan Sahibi) olup olmadığını kontrol eder ve kullanıcı bilgilerini döndürür. Bu metod, hem tarayıcı oturumu (cookie) hem de harici MCP istemcisi (MCP Inspector / Claude Desktop) başlık kontrollerini yapar. Eğer kullanıcı doğrulanamazsa veya yetkili değilse, uygun hata mesajını döndürür.
+        private async Task<(AppUser? Kullanici, string? Hata)> YetkiliUyeGetirAsync() // YetkiliUyeGetirAsync metodu, MCP araçlarını kullanan kullanıcının yetkili bir "Uye" (Hayvan Sahibi) olup olmadığını kontrol eder ve kullanıcı bilgilerini döndürür. Bu metod, hem tarayıcı oturumu (cookie) hem de harici MCP istemcisi (MCP Inspector) başlık kontrollerini yapar. Eğer kullanıcı doğrulanamazsa veya yetkili değilse, uygun hata mesajını döndürür.
         {
             var httpContext = _httpContextAccessor.HttpContext; // IHttpContextAccessor aracılığıyla mevcut HTTP bağlamına (HttpContext) erişir. Bu, MCP araçlarının çalıştığı ortamda kullanıcı oturum bilgilerini ve HTTP istek başlıklarını almak için kullanılır.
             if (httpContext == null) // Eğer HTTP bağlamı bulunamazsa, MCP aracının çalıştığı ortamda bir sorun olduğunu gösterir ve kullanıcı doğrulaması yapılamaz. Bu durumda, null değer ve hata mesajı döndürülür.
@@ -58,7 +58,7 @@ namespace VeterinerKlinikSistemi.Mcp
             }
             else // Eğer tarayıcı oturumu (cookie) yoksa, MCP aracının başlık kontrolleri ile kullanıcı doğrulaması yapılır. Bu durumda, MCP istemcisinden gelen X-Mcp-Api-Key ve X-Kullanici-Email başlıkları kontrol edilir. Eğer başlıklar geçerli değilse veya eksikse, uygun hata mesajı döndürülür. Başlıklar geçerliyse, UserManager sınıfının FindByEmailAsync metodu ile kullanıcı bilgileri alınır.
             {
-                // 2. Harici MCP istemcisi (MCP Inspector / Claude Desktop) başlık kontrolü
+                // 2. Harici MCP istemcisi (MCP Inspector) başlık kontrolü
                 var beklenenAnahtar = _configuration["Mcp:ApiKey"]; // MCP istemcisinden gelen X-Mcp-Api-Key başlığı ile karşılaştırılacak beklenen anahtar, uygulamanın yapılandırma ayarlarından (appsettings.json veya çevresel değişkenler) alınır. Bu anahtar, MCP istemcilerinin sunucuya yetkili bir şekilde bağlanmasını sağlamak için kullanılır. Eğer yapılandırmada bu anahtar bulunamazsa, MCP aracının çalışması engellenir ve uygun hata mesajı döndürülür.
                 var gelenAnahtar = httpContext.Request.Headers["X-Mcp-Api-Key"].ToString(); // MCP istemcisinden gelen X-Mcp-Api-Key başlığı, MCP sunucusuna yapılan isteğin yetkili olup olmadığını kontrol etmek için kullanılır. Bu başlık, MCP istemcisi tarafından gönderilir ve sunucu tarafında beklenen anahtar ile karşılaştırılır. Eğer başlık eksik veya geçersizse, kullanıcı doğrulaması yapılamaz ve uygun hata mesajı döndürülür.
                 var gelenEmail = httpContext.Request.Headers["X-Kullanici-Email"].ToString(); // MCP istemcisinden gelen X-Kullanici-Email başlığı, MCP sunucusuna yapılan isteğin hangi kullanıcıya ait olduğunu belirlemek için kullanılır. Bu başlık, MCP istemcisi tarafından gönderilir ve sunucu tarafında kullanıcı bilgilerini almak için kullanılır. Eğer başlık eksikse veya geçersizse, kullanıcı doğrulaması yapılamaz ve uygun hata mesajı döndürülür.

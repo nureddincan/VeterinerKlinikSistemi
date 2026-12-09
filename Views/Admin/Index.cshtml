@@ -1,40 +1,39 @@
 @{
-    ViewData["Title"] = "Admin Yönetim Paneli";
+    ViewData["Title"] = "Yönetim Paneli";
 }
 
-<h2 class="mb-4">Admin Yönetim Paneli</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h2>Yönetim Paneli</h2>
+        <p>Klinikleri, sunulan hizmetleri ve veteriner hekim kadrosunu buradan yönetebilirsiniz.</p>
+    </div>
+</div>
 
-<div class="row g-4">
-    <div class="col-md-4">
-        <div class="card border-primary shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title text-primary">Klinikler</h5>
-                <p class="display-6 fw-bold">@ViewBag.KlinikSayisi</p>
-                <p class="card-text text-muted">Şubeleri, adresleri ve çalışma saatlerini yönetin.</p>
-                <a asp-action="Klinikler" class="btn btn-primary">Klinikleri Yönet</a>
-            </div>
+<div class="row g-3 g-lg-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="istatistik">
+            <span class="etiket">Klinikler</span>
+            <span class="sayi my-1">@ViewBag.KlinikSayisi</span>
+            <p>Adres, telefon ve açılış-kapanış saatleri.</p>
+            <a asp-action="Klinikler" class="btn btn-outline-primary btn-sm align-self-start">Klinikleri yönet</a>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card border-success shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title text-success">Hizmetler & Tarifeler</h5>
-                <p class="display-6 fw-bold">@ViewBag.HizmetSayisi</p>
-                <p class="card-text text-muted">Muayene, aşı ve işlem süre/ücretlerini düzenleyin.</p>
-                <a asp-action="Hizmetler" class="btn btn-success">Hizmetleri Yönet</a>
-            </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="istatistik">
+            <span class="etiket">Hizmetler</span>
+            <span class="sayi my-1">@ViewBag.HizmetSayisi</span>
+            <p>Muayene, aşı ve diğer işlemlerin süre ve ücretleri.</p>
+            <a asp-action="Hizmetler" class="btn btn-outline-primary btn-sm align-self-start">Hizmetleri yönet</a>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card border-dark shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title text-dark">Veteriner Hekimler</h5>
-                <p class="display-6 fw-bold">@ViewBag.VeterinerSayisi</p>
-                <p class="card-text text-muted">Hekim profilleri, uzmanlıklar ve çalışma takvimleri.</p>
-                <a asp-action="Veterinerler" class="btn btn-dark">Hekimleri Yönet</a>
-            </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="istatistik">
+            <span class="etiket">Veteriner hekimler</span>
+            <span class="sayi my-1">@ViewBag.VeterinerSayisi</span>
+            <p>Hekim hesapları, uzmanlık alanları ve haftalık çalışma programı.</p>
+            <a asp-action="Veterinerler" class="btn btn-outline-primary btn-sm align-self-start">Hekimleri yönet</a>
         </div>
     </div>
 </div>

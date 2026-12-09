@@ -5,9 +5,9 @@
     RandevuDurumu? seciliDurum = ViewBag.SeciliDurum;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="sayfa-baslik">
     <div>
-        <h2 class="mb-0">Veteriner Hekim Randevu Paneli</h2>
+        <h2>Veteriner Hekim Randevu Paneli</h2>
         <small class="text-muted">
             @if (!string.IsNullOrWhiteSpace(ViewBag.KlinikAdi))
             {
@@ -19,8 +19,8 @@
 
     @if (ViewBag.KlinikSahibiMi == true)
     {
-        <a asp-action="KlinikAyarlari" class="btn btn-dark">
-            Klinik Ayarlarım (Bilgiler, Hizmet/Fiyat & Hekimler)
+        <a asp-action="KlinikAyarlari" class="btn btn-outline-primary">
+            Klinik Ayarları
         </a>
     }
 </div>
@@ -59,7 +59,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table table-bordered table-hover align-middle">
+        <table class="table table-hover align-middle">
             <thead class="table-light">
                 <tr>
                     <th>Tarih ve Saat</th>

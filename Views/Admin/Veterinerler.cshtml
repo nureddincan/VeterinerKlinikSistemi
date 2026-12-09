@@ -3,9 +3,12 @@
     ViewData["Title"] = "Veteriner Hekim Yönetimi";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Veteriner Hekimler</h2>
-    <a asp-action="VeterinerEkle" class="btn btn-dark">+ Yeni Veteriner Hekim Ekle</a>
+<div class="sayfa-baslik">
+    <div>
+        <h2>Veteriner Hekimler</h2>
+        <p>Hekim hesapları, uzmanlık alanları ve verebildikleri hizmetler.</p>
+    </div>
+    <a asp-action="VeterinerEkle" class="btn btn-primary">Yeni Veteriner Hekim Ekle</a>
 </div>
 
 @if (TempData["Basari"] != null)
@@ -18,7 +21,7 @@
 }
 
 <div class="table-responsive">
-    <table class="table table-bordered table-hover align-middle">
+    <table class="table table-hover align-middle">
         <thead class="table-light">
             <tr>
                 <th>Ad Soyad</th>
@@ -48,10 +51,10 @@
                         <span class="badge bg-info text-dark">@vet.MusaitlikSaatleri.Count Gün Aktif</span>
                     </td>
                     <td>
-                        <a asp-action="VeterinerDuzenle" asp-route-id="@vet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <a asp-action="VeterinerDuzenle" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                         <form asp-action="VeterinerSil" asp-route-id="@vet.Id" method="post" class="d-inline"
                               onsubmit="return confirm('Bu veteriner hekimi ve kullanıcı hesabını silmek istediğinize emin misiniz?');">
-                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                         </form>
                     </td>
                 </tr>

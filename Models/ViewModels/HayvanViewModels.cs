@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
@@ -61,6 +62,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         [Display(Name = "Aşı Adı")]
         public string AsiAdi { get; set; } = string.Empty;
 
+        [BindRequired] // Bu alanın model bağlaması sırasında zorunlu olmasını sağlar. Eğer bu alan boş bırakılırsa, model bağlaması başarısız olur ve hata mesajı döndürülür.
         [Required(ErrorMessage = "Yapıldığı tarih zorunludur.")]
         [Display(Name = "Yapıldığı Tarih")]
         public DateOnly YapildigiTarih { get; set; } = DateOnly.FromDateTime(DateTime.Today);

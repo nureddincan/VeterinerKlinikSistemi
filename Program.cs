@@ -60,7 +60,7 @@ builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IHayvanService, Veter
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IRandevuService, VeterinerKlinikSistemi.Services.RandevuService>();
 builder.Services.AddScoped<VeterinerKlinikSistemi.Services.IApiRaporService, VeterinerKlinikSistemi.Services.ApiRaporService>();
 builder.Services.AddHttpContextAccessor(); // HttpContextAccessor, HTTP bağlamına (HttpContext) erişim sağlayan bir hizmettir. Bu, uygulamanın herhangi bir yerinde mevcut HTTP isteği ve yanıt bilgilerine erişim sağlar. Örneğin, kullanıcı kimlik doğrulama bilgilerini veya istek başlıklarını almak için kullanılabilir.
-builder.Services.AddMcpServer() // MCP sunucusunu ekler ve yapılandırır. Bu, MCP istemcilerinin (örneğin MCP Inspector veya Claude Desktop) sunucuya bağlanmasını ve araçları kullanmasını sağlar.
+builder.Services.AddMcpServer() // MCP sunucusunu ekler ve yapılandırır. Bu, MCP istemcilerinin (örneğin MCP Inspector) sunucuya bağlanmasını ve araçları kullanmasını sağlar.
     .WithHttpTransport() // MCP sunucusunun HTTP üzerinden iletişim kurmasını sağlar. Bu, MCP istemcilerinin HTTP protokolü kullanarak sunucuya bağlanmasını ve veri alışverişi yapmasını sağlar.
     .WithToolsFromAssembly(); // MCP sunucusuna, belirtilen derlemede (assembly) bulunan araçları ekler. Bu, MCP istemcilerinin bu araçları kullanabilmesini sağlar. Örneğin, VeterinerKlinikMcpTools.cs dosyasında tanımlanan araçlar bu şekilde MCP sunucusuna eklenir.
 

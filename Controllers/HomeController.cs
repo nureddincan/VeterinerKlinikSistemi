@@ -1,14 +1,24 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinikSistemi.Models;
+using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly IKlinikYonetimService _klinikService;
+
+    public HomeController(IKlinikYonetimService klinikService)
     {
-        return View();
+        _klinikService = klinikService;
+    }
+
+    // Ana sayfa: kliniklerin çalışma saatleri ve hizmet/ücret listesi veritabanından gösterilir
+    public async Task<IActionResult> Index()
+    {
+        var klinikler = await _klinikService.TumKlinikleriGetirAsync();
+        return View(klinikler);
     }
 
     public IActionResult Privacy()
