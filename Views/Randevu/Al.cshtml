@@ -1,3 +1,4 @@
+@* Randevu alma ve erteleme formu *@
 @model VeterinerKlinikSistemi.Models.ViewModels.RandevuOlusturViewModel
 @using VeterinerKlinikSistemi.Models.ViewModels
 @{
@@ -105,7 +106,7 @@
 
         let hizmetCache = [];
 
-        // Sayfa yeniden açıldığında (düzenleme modu veya sunucu doğrulama hatası) önceki seçimler geri yüklenir
+        // Erteleme veya hata sonrası önceki seçimler geri yüklenir
         const baslangicSecimi = {
             hizmetId: '@(Model.HizmetId > 0 ? Model.HizmetId.ToString() : "")',
             hekimId: '@(Model.VeterinerHekimId > 0 ? Model.VeterinerHekimId.ToString() : "")',
@@ -115,6 +116,7 @@
 
         klinikSelect.addEventListener('change', hizmetleriYukle);
 
+        // Sırayla yüklenir: klinik -> hizmet -> hekim -> saat (fetch ile JSON)
         async function hizmetleriYukle() {
             const klinikId = klinikSelect.value;
             hizmetSelect.innerHTML = '<option value="">Yükleniyor...</option>';
@@ -166,6 +168,7 @@
         hekimSelect.addEventListener('change', saatleriYukle);
         tarihInput.addEventListener('change', saatleriYukle);
 
+        // Boş saatler buton olur, seçilen saat gizli alana yazılır
         async function saatleriYukle() {
             const hekimId = hekimSelect.value;
             const hizmetId = hizmetSelect.value;

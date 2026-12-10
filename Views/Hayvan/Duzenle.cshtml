@@ -1,3 +1,4 @@
+@* Evcil hayvan düzenleme formu *@
 @model VeterinerKlinikSistemi.Models.ViewModels.EvcilHayvanFormViewModel
 @{
     ViewData["Title"] = "Evcil Hayvan Düzenle";
@@ -10,6 +11,7 @@
                 <h5 class="mb-0">Evcil Hayvan Bilgilerini Düzenle</h5>
             </div>
             <div class="card-body">
+                @* Yeni fotoğraf seçilmezse eskisi kalır *@
                 <form asp-action="Duzenle" method="post" enctype="multipart/form-data">
                     <input type="hidden" asp-for="Id" />
                     <input type="hidden" asp-for="MevcutFotoUrl" />

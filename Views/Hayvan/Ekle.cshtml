@@ -1,3 +1,4 @@
+@* Yeni evcil hayvan formu *@
 @model VeterinerKlinikSistemi.Models.ViewModels.EvcilHayvanFormViewModel
 @{
     ViewData["Title"] = "Evcil Hayvan Ekle";
@@ -10,6 +11,7 @@
                 <h5 class="mb-0">Yeni Evcil Hayvan Kaydı</h5>
             </div>
             <div class="card-body">
+                @* Dosya yükleyebilmek için enctype="multipart/form-data" gerekir *@
                 <form asp-action="Ekle" method="post" enctype="multipart/form-data">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 

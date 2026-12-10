@@ -8,12 +8,15 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
+    // Kayıt, giriş, çıkış ve MCP anahtarı işlemleri
     public class HesapController : Controller
     {
+        // UserManager kullanıcı işlemleri, SignInManager oturum işlemleri için
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IKlinikYonetimService _klinikService;
 
+        // Bağımlılıklar constructor'dan gelir (Dependency Injection)
         public HesapController(
             UserManager<AppUser> userManager,
             SignInManager<AppUser> signInManager,
@@ -24,6 +27,7 @@ namespace VeterinerKlinikSistemi.Controllers
             _klinikService = klinikService;
         }
 
+        // Davet bağlantısıyla gelindiyse e-posta formda hazır gelir
         [HttpGet]
         public async Task<IActionResult> KayitOl(string? davetToken = null)
         {
@@ -47,6 +51,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View(model);
         }
 
+        // AntiForgery: formun gerçekten bu siteden gönderildiğini doğrular (CSRF koruması)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> KayitOl(KayitViewModel model)
@@ -66,13 +71,15 @@ namespace VeterinerKlinikSistemi.Controllers
                 EmailConfirmed = true
             };
 
+            // Parola hash'lenerek kaydedilir
             var sonuc = await _userManager.CreateAsync(yeniKullanici, model.Parola);
 
             if (sonuc.Succeeded)
             {
+                // Kayıt olan herkes "Uye" rolü alır
                 await _userManager.AddToRoleAsync(yeniKullanici, "Uye");
 
-                // Eğer kayıt işlemi bir klinik daveti üzerinden yapılıyorsa daveti otomatik kabul et
+                // Davetle kayıt olduysa davet de kabul edilir
                 if (!string.IsNullOrWhiteSpace(model.DavetToken))
                 {
                     var davetSonuc = await _klinikService.DavetKabulEtAsync(model.DavetToken, yeniKullanici.Id);
@@ -92,6 +99,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
+            // Identity hataları formda gösterilir
             foreach (var hata in sonuc.Errors)
             {
                 ModelState.AddModelError(string.Empty, hata.Description);
@@ -103,11 +111,11 @@ namespace VeterinerKlinikSistemi.Controllers
         [HttpGet]
         public IActionResult GirisYap(string? returnUrl = null)
         {
-            ViewData["ReturnUrl"] = returnUrl; // ViewData["ReturnUrl"] = returnUrl; satırı, yönlendirme URL'sini (returnUrl) ViewData sözlüğüne ekler. Bu, kullanıcı giriş yaptıktan sonra yönlendirileceği sayfanın URL'sini saklamak için kullanılır. Eğer returnUrl null ise, kullanıcı giriş yaptıktan sonra varsayılan olarak ana sayfaya yönlendirilir. ViewData, ASP.NET Core MVC'de controller ile view arasında veri taşımak için kullanılan bir yapıdır. ViewData, bir sözlük (dictionary) yapısına sahiptir ve key-value (anahtar-değer) çiftleri şeklinde veri saklar. Controller tarafında veriler ViewData'ya eklenir ve view tarafında bu verilere erişilir. Örneğin, controller'da ViewData["ReturnUrl"] = returnUrl; şeklinde bir değer eklenirse, view tarafında @ViewData["ReturnUrl"] ifadesi ile bu değere erişilebilir. Bu yapı, controller ile view arasında geçici veri taşımak için kullanılır ve genellikle yönlendirme URL'leri, mesajlar veya diğer geçici veriler için tercih edilir.
+            ViewData["ReturnUrl"] = returnUrl;
             return View();
         }
 
-        [HttpPost] // [HttpPost] özniteliği, bir eylem yönteminin (action method) yalnızca HTTP POST istekleri için kullanılacağını belirtir. Bu, form gönderimleri veya veri oluşturma işlemleri gibi durumlarda kullanılır. HTTP POST, sunucuya veri göndermek için kullanılan bir HTTP yöntemidir ve genellikle veri oluşturma veya güncelleme işlemlerinde tercih edilir. Bu öznitelik, eylem yönteminin yalnızca POST isteklerine yanıt vereceğini ve GET istekleri için kullanılmayacağını belirtir.
+        [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> GirisYap(GirisViewModel model, string? returnUrl = null)
         {
@@ -118,6 +126,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return View(model);
             }
 
+            // Doğruysa oturum çerezi oluşturulur
             var sonuc = await _signInManager.PasswordSignInAsync(
                 model.Email,
                 model.Parola,
@@ -126,6 +135,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
             if (sonuc.Succeeded)
             {
+                // IsLocalUrl: başka bir siteye yönlendirmeyi engeller
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 {
                     return Redirect(returnUrl);
@@ -138,6 +148,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View(model);
         }
 
+        // Çıkış POST ile yapılır ki bir bağlantıyla tetiklenemesin
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CikisYap()
@@ -151,7 +162,7 @@ namespace VeterinerKlinikSistemi.Controllers
         {
             return View();
         }
-        // Üyenin, yapay zekâ asistanını (MCP) hesabına bağlamak için kullandığı kişisel anahtar sayfası
+        // Üyenin MCP anahtarı sayfası
         [Authorize(Roles = "Uye")]
         [HttpGet]
         public async Task<IActionResult> McpAnahtari()
@@ -162,6 +173,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View();
         }
 
+        // Yeni anahtar üretir, eskisi geçersiz olur. Sayfa önbelleğe alınmaz
         [Authorize(Roles = "Uye")]
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -171,13 +183,13 @@ namespace VeterinerKlinikSistemi.Controllers
             var kullanici = await _userManager.GetUserAsync(User);
             var anahtar = McpAnahtarDogrulama.AnahtarUret();
 
-            // Yalnızca özet kaydedilir; yeni anahtar oluşturulunca eskisi geçersiz olur
+            // Anahtarın kendisi değil özeti (hash) saklanır
             await _userManager.SetAuthenticationTokenAsync(
                 kullanici!, McpAnahtarDogrulama.Saglayici, McpAnahtarDogrulama.TokenAdi,
                 McpAnahtarDogrulama.Ozet(anahtar));
 
             ViewBag.AnahtarVarMi = true;
-            return View("McpAnahtari", anahtar); // Anahtar yalnızca bu sayfada, bir kez gösterilir
+            return View("McpAnahtari", anahtar);
         }
     }
 }

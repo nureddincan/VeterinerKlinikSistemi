@@ -1,25 +1,26 @@
-using Microsoft.AspNetCore.Identity; // Veteriner hekim oluşturma ve silme işlemlerinde Identity kullanıcı yönetimi için UserManager<AppUser> kullanıyoruz. Bu nedenle, AppUser sınıfını ve UserManager'ı kullanabilmek için Microsoft.AspNetCore.Identity namespace'ini ekledik.
-using Microsoft.EntityFrameworkCore; // Entity Framework Core kullanarak veritabanı işlemlerini gerçekleştireceğiz.
-using VeterinerKlinikSistemi.Data; // ApplicationDbContext sınıfını kullanabilmek için VeterinerKlinikSistemi.Data namespace'ini ekledik.
-using VeterinerKlinikSistemi.Models.Entities; // Klinik, Hizmet, VeterinerHekim ve HekimMusaitlik gibi entity sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.Entities namespace'ini ekledik.
-using VeterinerKlinikSistemi.Models.ViewModels; // VeterinerOlusturViewModel ve VeterinerDuzenleViewModel gibi view model sınıflarını kullanabilmek için VeterinerKlinikSistemi.Models.ViewModels namespace'ini ekledik. 
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Models.ViewModels;
 using System.Text.Json;
 
-namespace VeterinerKlinikSistemi.Services //
+namespace VeterinerKlinikSistemi.Services
 {
+    // Klinik, hizmet, hekim ve davet işlemleri
     public class KlinikYonetimService : IKlinikYonetimService
     {
-        private readonly ApplicationDbContext _context; // Veritabanı işlemleri için ApplicationDbContext sınıfını kullanabilmek için _context adında bir alan tanımladık.
-        private readonly UserManager<AppUser> _userManager; // Veteriner hekim oluşturma ve silme işlemlerinde Identity kullanıcı yönetimi için UserManager<AppUser> kullanabilmek için _userManager adında bir alan tanımladık.
+        private readonly ApplicationDbContext _context;
+        private readonly UserManager<AppUser> _userManager;
 
-        public KlinikYonetimService(ApplicationDbContext context, UserManager<AppUser> userManager) // KlinikYonetimService sınıfının constructor'ı. Dependency Injection ile ApplicationDbContext ve UserManager<AppUser> nesnelerini alır ve ilgili alanlara atar.
+        public KlinikYonetimService(ApplicationDbContext context, UserManager<AppUser> userManager)
         {
             _context = context;
             _userManager = userManager;
         }
 
-        // ==================== KLİNİK İŞLEMLERİ ====================
 
+        // Klinik işlemleri
         public async Task<List<Klinik>> TumKlinikleriGetirAsync()
         {
             return await _context.Klinikler
@@ -44,8 +45,8 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Açılış saati kapanış saatinden önce olmalıdır.");
             }
 
-            _context.Klinikler.Add(klinik); // Yeni klinik kaydını veritabanına ekler. Bu, DbSet<Klinik> üzerinden Klinik tablosuna yeni bir kayıt eklemeyi sağlar.
-            await _context.SaveChangesAsync(); // Veritabanına ekleme işlemini kaydeder. Bu, yeni klinik kaydının veritabanına yazılmasını sağlar.
+            _context.Klinikler.Add(klinik);
+            await _context.SaveChangesAsync();
             return (true, "Klinik başarıyla eklendi.");
         }
 
@@ -56,6 +57,7 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Açılış saati kapanış saatinden önce olmalıdır.");
             }
 
+            // Mevcut kayıt bulunup alanları güncellenir
             var mevcut = await _context.Klinikler.FindAsync(klinik.Id);
             if (mevcut == null)
             {
@@ -84,6 +86,7 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Klinik bulunamadı.");
             }
 
+            // Hizmeti veya hekimi olan klinik silinmez
             if (klinik.Hizmetler.Any() || klinik.VeterinerHekimler.Any())
             {
                 return (false, "Bu kliniğe bağlı hizmet veya veteriner hekim kayıtları olduğu için silinemez.");
@@ -94,32 +97,32 @@ namespace VeterinerKlinikSistemi.Services //
             return (true, "Klinik silindi.");
         }
 
-        // ==================== HİZMET İŞLEMLERİ ====================
 
+        // Hizmet işlemleri
         public async Task<List<Hizmet>> TumHizmetleriGetirAsync(int? klinikId = null)
         {
             var sorgu = _context.Hizmetler
                 .Include(h => h.Klinik)
-                .AsQueryable(); // AsQueryable() kullanarak sorguyu IQueryable<Hizmet> tipine dönüştürdük, böylece opsiyonel filtreleme yapabiliriz.
+                .AsQueryable();
 
             if (klinikId.HasValue)
             {
-                sorgu = sorgu.Where(h => h.KlinikId == klinikId.Value); // Eğer klinikId parametresi verilmişse, sorguyu sadece o klinikId'ye sahip hizmetlerle filtreliyoruz.
+                sorgu = sorgu.Where(h => h.KlinikId == klinikId.Value);
             }
 
-            return await sorgu.OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad).ToListAsync(); // Klinik adına göre, ardından hizmet adına göre sıralama yapıyoruz ve sonuçları liste olarak döndürüyoruz.
+            return await sorgu.OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad).ToListAsync();
         }
 
         public async Task<Hizmet?> HizmetGetirAsync(int id)
         {
             return await _context.Hizmetler
                 .Include(h => h.Klinik)
-                .FirstOrDefaultAsync(h => h.Id == id); // Belirli bir hizmeti getiriyoruz, eğer bulunamazsa null dönecek.
+                .FirstOrDefaultAsync(h => h.Id == id);
         }
 
         public async Task<(bool Basarili, string Mesaj)> HizmetEkleAsync(Hizmet hizmet)
         {
-            var klinikVarMi = await _context.Klinikler.AnyAsync(k => k.Id == hizmet.KlinikId); // Hizmet eklenmeden önce, hizmetin ait olduğu klinikId'nin veritabanında mevcut olup olmadığını kontrol ediyoruz. Eğer klinik bulunamazsa, hizmet eklenemez ve kullanıcıya bir hata mesajı döneriz.
+            var klinikVarMi = await _context.Klinikler.AnyAsync(k => k.Id == hizmet.KlinikId);
             if (!klinikVarMi)
             {
                 return (false, "Seçilen klinik bulunamadı.");
@@ -156,7 +159,7 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Hizmet bulunamadı.");
             }
 
-            // Geçmiş randevularda kullanıldıysa veritabanı bütünlüğü gereği silinemez
+            // Randevularda kullanılmış hizmet silinmez
             var randevudaKullanildiMi = await _context.Randevular.AnyAsync(r => r.HizmetId == id);
             if (randevudaKullanildiMi)
             {
@@ -168,8 +171,8 @@ namespace VeterinerKlinikSistemi.Services //
             return (true, "Hizmet silindi.");
         }
 
-        // ==================== VETERİNER HEKİM İŞLEMLERİ ====================
 
+        // Veteriner işlemleri
         public async Task<List<VeterinerHekim>> TumVeterinerleriGetirAsync(int? klinikId = null)
         {
             var sorgu = _context.VeterinerHekimler
@@ -184,7 +187,7 @@ namespace VeterinerKlinikSistemi.Services //
                 sorgu = sorgu.Where(v => v.KlinikId == klinikId.Value);
             }
 
-            return await sorgu.OrderBy(v => v.Ad).ThenBy(v => v.Soyad).ToListAsync(); // Veteriner hekimleri ada ve soyada göre sıralayarak liste olarak döndürüyoruz.
+            return await sorgu.OrderBy(v => v.Ad).ThenBy(v => v.Soyad).ToListAsync();
         }
 
         public async Task<VeterinerHekim?> VeterinerGetirAsync(int id)
@@ -205,19 +208,18 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Seçilen klinik bulunamadı.");
             }
 
-            // İş Kuralı: Hekim müsaitlik saatleri klinik çalışma saatleri dışında olamaz
             var saatKontrol = MusaitlikSaatleriniDogrula(model.CalismaSaatleri, klinik);
             if (!saatKontrol.Gecerli)
             {
                 return (false, saatKontrol.HataMesaji);
             }
 
+            // Bu e-postayla hesap varsa o kullanılır, yoksa yeni hesap açılır
             var temizEmail = model.Email.Trim();
             var kullanici = await _userManager.FindByEmailAsync(temizEmail);
 
             if (kullanici != null)
             {
-                // Kullanıcı zaten sistemde varsa başka bir klinikte hekim olup olmadığını denetle
                 var zatenHekimMi = await _context.VeterinerHekimler
                     .AnyAsync(v => v.AppUserId == kullanici.Id);
 
@@ -254,12 +256,13 @@ namespace VeterinerKlinikSistemi.Services //
                 await _userManager.AddToRoleAsync(kullanici, "Veteriner");
             }
 
-            // Kliniğin henüz bir sahibi yoksa ilk atanan hekimi klinik sahibi yap
+            // Sahibi olmayan klinikte ilk hekim sahip olur
             if (string.IsNullOrEmpty(klinik.SahipUserId))
             {
                 klinik.SahipUserId = kullanici.Id;
             }
 
+            // Yalnızca bu kliniğin hizmetleri seçilebilir
             var seciliHizmetler = await _context.Hizmetler
                 .Where(h => model.SeciliHizmetIdler.Contains(h.Id) && h.KlinikId == model.KlinikId)
                 .ToListAsync();
@@ -326,7 +329,7 @@ namespace VeterinerKlinikSistemi.Services //
                 mevcut.AppUser.Soyad = mevcut.Soyad;
             }
 
-            // Verebildiği hizmetleri güncelle
+            // Hizmetler ve çalışma saatleri silinip yeniden yazılır
             mevcut.VerebildigiHizmetler.Clear();
             var seciliHizmetler = await _context.Hizmetler
                 .Where(h => model.SeciliHizmetIdler.Contains(h.Id) && h.KlinikId == model.KlinikId)
@@ -337,7 +340,6 @@ namespace VeterinerKlinikSistemi.Services //
                 mevcut.VerebildigiHizmetler.Add(hizmet);
             }
 
-            // Müsaitlik saatlerini güncelle
             _context.HekimMusaitlikleri.RemoveRange(mevcut.MusaitlikSaatleri);
             foreach (var gun in model.CalismaSaatleri.Where(g => g.CalisiyorMu))
             {
@@ -364,6 +366,7 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Veteriner hekim bulunamadı.");
             }
 
+            // Randevu geçmişi olan hekim silinmez
             var randevusuVarMi = await _context.Randevular.AnyAsync(r => r.VeterinerHekimId == id);
             if (randevusuVarMi)
             {
@@ -372,6 +375,7 @@ namespace VeterinerKlinikSistemi.Services //
 
             var bagliKullanici = veteriner.AppUser;
 
+            // Silinen hekim klinik sahibiyse klinik sahipsiz kalır
             var sahipOlunanKlinikler = await _context.Klinikler
                 .Where(k => k.SahipUserId == veteriner.AppUserId)
                 .ToListAsync();
@@ -383,6 +387,7 @@ namespace VeterinerKlinikSistemi.Services //
             _context.VeterinerHekimler.Remove(veteriner);
             await _context.SaveChangesAsync();
 
+            // Hesap silinmez, rolü üyeye döner
             if (bagliKullanici != null)
             {
                 await _userManager.RemoveFromRoleAsync(bagliKullanici, "Veteriner");
@@ -390,14 +395,16 @@ namespace VeterinerKlinikSistemi.Services //
                 {
                     await _userManager.AddToRoleAsync(bagliKullanici, "Uye");
                 }
-                await _userManager.UpdateSecurityStampAsync(bagliKullanici); // açık oturum yenilensin
+                // Açık oturumdaki eski rol geçersiz olsun
+                await _userManager.UpdateSecurityStampAsync(bagliKullanici);
             }
 
             return (true, "Veteriner hekim kaydı silindi; kullanıcı hesabı üye olarak korundu.");
         }
 
+        // Çalışma saati kliniğin açık olduğu saatlerde olmalı
         private static (bool Gecerli, string HataMesaji) MusaitlikSaatleriniDogrula(
-            List<GunlukMusaitlikItem> saatler, Klinik klinik) // İş kuralı: Hekim müsaitlik saatleri klinik çalışma saatleri dışında olamaz. Bu metot, verilen müsaitlik saatlerini kontrol eder ve geçerli olup olmadığını döner.
+            List<GunlukMusaitlikItem> saatler, Klinik klinik)
         {
             foreach (var gun in saatler.Where(g => g.CalisiyorMu))
             {
@@ -413,11 +420,11 @@ namespace VeterinerKlinikSistemi.Services //
                 }
             }
 
-            return (true, string.Empty); // Tüm kontroller geçildiyse, müsaitlik saatleri geçerlidir.
+            return (true, string.Empty);
         }
 
-        // ==================== KLİNİK DAVET İŞLEMLERİ ====================
 
+        // Davet sistemi: hekim daveti kabul edince eklenir
         public async Task<(bool Basarili, string Mesaj, string? Token)> KlinikDavetOlusturAsync(
             int klinikId, string davetEdenUserId, KlinikDavetOlusturViewModel model)
         {
@@ -435,7 +442,6 @@ namespace VeterinerKlinikSistemi.Services //
 
             string temizEmail = model.DavetEdilenEmail.Trim();
 
-            // Bu e-posta zaten bir klinikte veteriner hekim mi?
             var mevcutKullanici = await _userManager.FindByEmailAsync(temizEmail);
             if (mevcutKullanici != null)
             {
@@ -447,7 +453,7 @@ namespace VeterinerKlinikSistemi.Services //
                 }
             }
 
-            // Aynı e-posta için bu klinikte zaten bekleyen aktif davet var mı?
+            // Aynı e-postaya ikinci bekleyen davet açılmaz
             bool bekleyenDavetVarMi = await _context.KlinikDavetler.AnyAsync(d =>
                 d.KlinikId == klinikId &&
                 d.Durum == DavetDurumu.Bekliyor &&
@@ -514,6 +520,7 @@ namespace VeterinerKlinikSistemi.Services //
             return (true, "Davet iptal edildi.");
         }
 
+        // Süresi geçmiş veya kullanılmış davet gösterilmez
         public async Task<DavetOnayViewModel?> DavetDetayGetirAsync(string token)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -570,6 +577,7 @@ namespace VeterinerKlinikSistemi.Services //
                 .ToListAsync();
         }
 
+        // Davet kabul edilince hekim profili oluşturulur
         public async Task<(bool Basarili, string Mesaj)> DavetKabulEtAsync(string token, string userId)
         {
             var davet = await _context.KlinikDavetler
@@ -592,7 +600,7 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Kullanıcı hesabı bulunamadı.");
             }
 
-            // Güvenlik Kontrolü: Davet yalnızca davet edilen e-posta adresine sahip hesapla kabul edilebilir
+            // Davet başkasının hesabıyla kabul edilemez
             if (!string.Equals(kullanici.Email?.Trim(), davet.DavetEdilenEmail.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 return (false, $"Bu davet '{davet.DavetEdilenEmail}' adresi için oluşturulmuştur. Lütfen ilgili hesapla giriş yapın veya kayıt olun.");
@@ -604,13 +612,12 @@ namespace VeterinerKlinikSistemi.Services //
                 return (false, "Hesabınız zaten bir klinikte veteriner hekim olarak tanımlı.");
             }
 
-            // 1. Kullanıcıya Veteriner rolünü ata
             if (!await _userManager.IsInRoleAsync(kullanici, "Veteriner"))
             {
                 await _userManager.AddToRoleAsync(kullanici, "Veteriner");
             }
 
-            // 2. Hizmetleri ve çalışma saatlerini JSON'dan çöz
+            // Davette JSON olarak saklanan seçimler geri okunur
             var hizmetIdler = JsonSerializer.Deserialize<List<int>>(davet.SeciliHizmetIdlerJson) ?? new();
             var seciliHizmetler = await _context.Hizmetler
                 .Where(h => hizmetIdler.Contains(h.Id) && h.KlinikId == davet.KlinikId)
@@ -618,7 +625,6 @@ namespace VeterinerKlinikSistemi.Services //
 
             var calismaSaatleri = JsonSerializer.Deserialize<List<GunlukMusaitlikItem>>(davet.CalismaSaatleriJson) ?? new();
 
-            // 3. Hekimin kendi Ad ve Soyad bilgisiyle VeterinerHekim kaydını oluştur
             var veteriner = new VeterinerHekim
             {
                 Ad = kullanici.Ad,

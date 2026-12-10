@@ -1,7 +1,9 @@
+@* Muayene ekranı: onay/red, muayene notu, aşı kaydı *@
 @model VeterinerKlinikSistemi.Models.ViewModels.VeterinerRandevuDetayViewModel
 @using VeterinerKlinikSistemi.Models.Entities
 @{
     ViewData["Title"] = "Randevu ve Muayene Detayı";
+    // Veritabanındaki UTC saat Türkiye saatine çevrilir
     var yerelBaslangic = Model.RandevuBaslangicUtc.AddHours(3);
     var yerelBitis = Model.RandevuBitisUtc.AddHours(3);
 }

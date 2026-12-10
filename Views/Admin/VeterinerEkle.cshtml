@@ -1,10 +1,10 @@
+@* Yeni hekim: hesap, hizmetler ve haftalık program *@
 @model VeterinerKlinikSistemi.Models.ViewModels.VeterinerOlusturViewModel
 @using VeterinerKlinikSistemi.Models.Entities
 @{
     ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
+    @* ViewBag boşsa foreach hata vermesin diye boş liste kullanılır *@
     var tumHizmetler = ViewBag.TumHizmetler as List<Hizmet> ?? new List<Hizmet>();
-    @* as List<Hizmet>: “Bu veri Hizmet listesiyse onu kullan” demek. *@
-    @* ?? new List<Hizmet>(): Veri yoksa null yerine boş liste kullan demek. Böylece aşağıdaki foreach güvenle çalışır. *@
 }
 
 <div class="row justify-content-center">
@@ -87,6 +87,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    @* [i] indeksli alanlar controller'a liste olarak geri döner *@
                                     @for (int i = 0; i < Model.CalismaSaatleri.Count; i++)
                                     {
                                         <tr>

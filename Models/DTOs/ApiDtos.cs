@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinikSistemi.Models.DTOs
 {
-    public class KlinikApiDto // Klinik bilgilerini temsil eden DTO
+    // DTO'lar: API entity yerine yalnızca gerekli alanları döndürür
+    public class KlinikApiDto
     {
         public int Id { get; set; }
         public string Ad { get; set; } = string.Empty;
@@ -12,10 +13,10 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public string KapanisSaati { get; set; } = string.Empty;
         public int HizmetSayisi { get; set; }
         public int HekimSayisi { get; set; }
-        public List<HizmetOzetDto> Hizmetler { get; set; } = new(); // Klinik hizmetlerini temsil eden özet DTO listesi
+        public List<HizmetOzetDto> Hizmetler { get; set; } = new();
     }
 
-    public class HizmetOzetDto // Klinik hizmetlerini temsil eden özet DTO
+    public class HizmetOzetDto
     {
         public int Id { get; set; }
         public string Ad { get; set; } = string.Empty;
@@ -23,7 +24,8 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public decimal Ucret { get; set; }
     }
 
-    public class VeterinerApiDto // Veteriner hekim bilgilerini temsil eden DTO
+    // Hekim listesi cevabı
+    public class VeterinerApiDto
     {
         public int Id { get; set; }
         public string AdSoyad { get; set; } = string.Empty;
@@ -34,7 +36,8 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public List<string> CalismaGunleri { get; set; } = new();
     }
 
-    public class RandevuApiDto // Randevu bilgilerini temsil eden DTO
+    // Randevu cevabı (saatler Türkiye saatiyle)
+    public class RandevuApiDto
     {
         public int Id { get; set; }
         public string EvcilHayvanAdi { get; set; } = string.Empty;
@@ -49,7 +52,8 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public string? MuayeneNotu { get; set; }
     }
 
-    public class RandevuOlusturApiRequest // Randevu oluşturma isteğini temsil eden DTO
+    // POST /api/randevular isteğinin gövdesi
+    public class RandevuOlusturApiRequest
     {
         [Required]
         public int EvcilHayvanId { get; set; }
@@ -70,7 +74,8 @@ namespace VeterinerKlinikSistemi.Models.DTOs
         public TimeOnly BaslangicSaati { get; set; }
     }
 
-    public class KlinikRaporApiDto // Klinik rapor bilgilerini temsil eden DTO
+    // Klinik raporu cevabı
+    public class KlinikRaporApiDto
     {
         public int KlinikId { get; set; }
         public string KlinikAdi { get; set; } = string.Empty;

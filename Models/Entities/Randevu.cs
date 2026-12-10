@@ -3,7 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinikSistemi.Models.Entities
 {
-    public enum RandevuDurumu // Randevu durumlarını temsil eden enum. Bu enum, randevuların farklı durumlarını belirtmek için kullanılır. Örneğin, bir randevu beklemede, onaylanmış, reddedilmiş, tamamlanmış veya iptal edilmiş olabilir. Bu enum, randevu yönetimi ve durum takibi için önemlidir.
+    // Randevunun yaşam döngüsü
+    public enum RandevuDurumu
     {
         Bekliyor = 0,
         Onaylandi = 1,
@@ -12,24 +13,24 @@ namespace VeterinerKlinikSistemi.Models.Entities
         IptalEdildi = 4
     }
 
-    public class Randevu // Randevu bilgilerini temsil eden entity. Bu sınıf, randevuların veritabanında nasıl saklanacağını ve ilişkili olduğu diğer entitylerle olan ilişkilerini belirtir. Randevu, bir evcil hayvanın belirli bir klinikte belirli bir hizmet için belirli bir veteriner hekimle yaptığı randevuyu temsil eder.
+    public class Randevu
     {
+        // PostgreSQL'deki çakışma engelleme kısıtının adı
         internal const string CakismaKisitiAdi = "EX_Randevular_Hekim_AktifSaatAraligi";
 
         public int Id { get; set; }
 
-        // PostgreSQL timestamptz uyumluluğu için UTC olarak saklanır
+        // Tarih ve saatler UTC olarak saklanır
         public DateTime RandevuBaslangic { get; set; }
         public DateTime RandevuBitis { get; set; }
 
         public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
 
-        // Randevu oluşturulduğu andaki hizmet ücreti ve süresi sabitlenir
+        // Ücret ve süre randevuya kopyalanır, hizmet değişse de eski kayıt aynı kalır
         [Column(TypeName = "decimal(18,2)")]
         public decimal Ucret { get; set; }
         public int SureDakika { get; set; }
 
-        // Tamamlanan randevular için veteriner hekimin gireceği muayene notu
         [StringLength(1000)]
         public string? MuayeneNotu { get; set; }
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
+    // Hayvan ekleme ve düzenleme formu
     public class EvcilHayvanFormViewModel
     {
         public int Id { get; set; }
@@ -32,12 +33,13 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public decimal Kilo { get; set; }
 
         [Display(Name = "Fotoğraf (İsteğe Bağlı)")]
+        // Yüklenen fotoğraf dosyası
         public IFormFile? Fotograf { get; set; }
 
         public string? MevcutFotoUrl { get; set; }
     }
 
-    // Hayvan sahibinin yalnızca geçmiş aşılarını beyan etmesi için (Sonraki doz alanı bulunmaz)
+    // Üyenin geçmiş aşı girişi
     public class GecmisAsiBeyaniViewModel
     {
         public int EvcilHayvanId { get; set; }
@@ -52,7 +54,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public DateOnly YapildigiTarih { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     }
 
-    // Veteriner hekimin klinik muayenesi sonrası gireceği resmi aşı kaydı için
+    // Hekimin muayenede girdiği aşı
     public class AsiKaydiEkleViewModel
     {
         public int EvcilHayvanId { get; set; }
@@ -62,7 +64,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         [Display(Name = "Aşı Adı")]
         public string AsiAdi { get; set; } = string.Empty;
 
-        [BindRequired] // Bu alanın model bağlaması sırasında zorunlu olmasını sağlar. Eğer bu alan boş bırakılırsa, model bağlaması başarısız olur ve hata mesajı döndürülür.
+        [BindRequired]
         [Required(ErrorMessage = "Yapıldığı tarih zorunludur.")]
         [Display(Name = "Yapıldığı Tarih")]
         public DateOnly YapildigiTarih { get; set; } = DateOnly.FromDateTime(DateTime.Today);
@@ -71,18 +73,17 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public DateOnly? SonrakiDozTarihi { get; set; }
     }
 
-    // Hayvan sahibinin kendi "Sahip Beyanı" aşı kaydını düzenlemesi için
+    // Düzenleme formları ekleme formundan miras alır
     public class AsiBeyaniDuzenleViewModel : GecmisAsiBeyaniViewModel
     {
-        public int Id { get; set; } // Düzenlenen aşı kaydının ID'si
-        public string HayvanAdi { get; set; } = string.Empty; // Yalnızca ekranda göstermek için
+        public int Id { get; set; }
+        public string HayvanAdi { get; set; } = string.Empty;
     }
 
-    // Veteriner hekimin randevu üzerinden "Klinik Onaylı" aşı kaydını düzenlemesi için
     public class AsiKaydiDuzenleViewModel : AsiKaydiEkleViewModel
     {
-        public int Id { get; set; } // Düzenlenen aşı kaydının ID'si
-        public int RandevuId { get; set; } // Yetki kontrolü randevu üzerinden yapılır (IDOR koruması)
-        public string HayvanAdi { get; set; } = string.Empty; // Yalnızca ekranda göstermek için
+        public int Id { get; set; }
+        public int RandevuId { get; set; }
+        public string HayvanAdi { get; set; } = string.Empty;
     }
 }

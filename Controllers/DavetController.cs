@@ -6,6 +6,7 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
+    // Hekim davet bağlantısının açıldığı sayfa
     public class DavetController : Controller
     {
         private readonly IKlinikYonetimService _klinikService;
@@ -32,6 +33,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
+            // Davet yalnızca davet edilen e-posta ile kabul edilebilir
             if (User.Identity?.IsAuthenticated == true)
             {
                 var kullanici = await _userManager.GetUserAsync(User);
@@ -45,6 +47,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View(davet);
         }
 
+        // Daveti kabul eder
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
@@ -63,7 +66,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(Kabul), new { token });
             }
 
-            // Yeni atanan "Veteriner" rolünün oturum çerezine anında yansıması için oturumu yenile
+            // Yeni rolün hemen geçerli olması için oturum yenilenir
             await _signInManager.RefreshSignInAsync(kullanici);
 
             TempData["Basari"] = sonuc.Mesaj;

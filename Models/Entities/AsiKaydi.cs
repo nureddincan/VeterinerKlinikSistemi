@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinikSistemi.Models.Entities
 {
+    // Bir hayvana yapılan aşı
     public class AsiKaydi
     {
         public int Id { get; set; }
@@ -13,8 +14,7 @@ namespace VeterinerKlinikSistemi.Models.Entities
         public DateOnly YapildigiTarih { get; set; }
         public DateOnly? SonrakiDozTarihi { get; set; }
 
-        // true: Veteriner hekim tarafından eklendi (Klinik Onaylı)
-        // false: Hayvan sahibi tarafından geçmiş beyanı olarak eklendi (Sahip Beyanı)
+        // Hekimin onayladığı kayıt ile üyenin kendi girdiğini ayırır
         public bool VeterinerOnayliMi { get; set; } = false;
 
         public int EvcilHayvanId { get; set; }

@@ -4,21 +4,21 @@ using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Data
 {
-    // Uygulamayı denemek için örnek klinik, hizmet, veteriner hekim, üye, evcil hayvan ve aşı kayıtları.
-    // Yalnızca bir kez eklenir: ilk örnek üye veritabanında varsa hiçbir şey yapılmaz.
+    // Denemek için örnek veriler
     public static class OrnekVeriler
     {
-        private const string Parola = "sau"; // Tüm örnek hesapların parolası
+        private const string Parola = "sau";
         private const string IlkUyeEposta = "ayse.demir@example.com";
 
         public static async Task EkleAsync(ApplicationDbContext context, UserManager<AppUser> userManager)
         {
+            // İlk örnek üye varsa veriler daha önce eklenmiştir
             if (await userManager.FindByEmailAsync(IlkUyeEposta) != null)
             {
                 return;
             }
 
-            // Bir hata olursa yarım veri kalmasın diye hepsi tek işlemde (transaction) eklenir
+            // Hata olursa yarım veri kalmasın diye hepsi tek transaction içinde
             await using var islem = await context.Database.BeginTransactionAsync();
 
             await KlinikleriEkleAsync(context, userManager);
@@ -32,11 +32,11 @@ namespace VeterinerKlinikSistemi.Data
         {
             DayOfWeek[] haftaIci = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
 
-            // ---------- Var olan kliniğe ikinci hekim ----------
             var pati = await context.Klinikler
                 .Include(k => k.Hizmetler)
                 .FirstOrDefaultAsync(k => k.Ad == "Sakarya Pati Veteriner Kliniği");
 
+            // İlk klinik duruyorsa ona ikinci bir hekim eklenir
             if (pati != null)
             {
                 await HekimEkleAsync(context, userManager, pati, "Zeynep", "Kaya", "zeynep.kaya@example.com",
@@ -44,7 +44,6 @@ namespace VeterinerKlinikSistemi.Data
                     DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday);
             }
 
-            // ---------- Adapazarı ----------
             var muayene1 = YeniHizmet("Genel Muayene", "Fiziksel muayene ve genel sağlık kontrolü", 30, 550);
             var kuduz = YeniHizmet("Kuduz Aşısı", "Yıllık kuduz aşısı uygulaması ve kayıt", 15, 600);
             var kisirlastirma = YeniHizmet("Kısırlaştırma", "Anestezi ve operasyon sonrası kontrol dahil", 90, 3500);
@@ -68,7 +67,6 @@ namespace VeterinerKlinikSistemi.Data
                 "Küçük Hayvan Hekimliği", new[] { muayene1, kuduz, bakim }, new(11, 0), new(19, 0),
                 DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday);
 
-            // ---------- Erenler ----------
             var muayene2 = YeniHizmet("Genel Muayene", "Fiziksel muayene ve genel sağlık kontrolü", 30, 500);
             var dermatoloji = YeniHizmet("Dermatoloji Muayenesi", "Deri, tüy ve alerji değerlendirmesi", 40, 900);
             var egzotik = YeniHizmet("Egzotik Hayvan Muayenesi", "Kuş, tavşan ve kemirgen muayenesi", 45, 850);
@@ -95,7 +93,7 @@ namespace VeterinerKlinikSistemi.Data
 
         private static async Task UyeleriEkleAsync(ApplicationDbContext context, UserManager<AppUser> userManager)
         {
-            // Aşı tarihleri bugüne göre verilir, böylece "yaklaşan aşı" örnekleri güncel kalır
+            // Aşı tarihleri bugüne göre verilir, "yaklaşan aşı" örnekleri güncel kalır
             var bugun = DateOnly.FromDateTime(DateTime.Today);
 
             var ayse = await KullaniciEkleAsync(userManager, "Ayşe", "Demir", IlkUyeEposta, "0555 000 00 01", "Uye");
@@ -106,7 +104,12 @@ namespace VeterinerKlinikSistemi.Data
             context.EvcilHayvanlar.AddRange(
                 new EvcilHayvan
                 {
-                    Ad = "Pamuk", Tur = "Kedi", Irk = "Van Kedisi", DogumTarihi = new(2023, 4, 12), Kilo = 4.2m, SahipId = ayse.Id,
+                    Ad = "Pamuk",
+                    Tur = "Kedi",
+                    Irk = "Van Kedisi",
+                    DogumTarihi = new(2023, 4, 12),
+                    Kilo = 4.2m,
+                    SahipId = ayse.Id,
                     AsiKayitlari =
                     {
                         YeniAsi("Karma Aşı", bugun.AddMonths(-11), bugun.AddMonths(1), true),
@@ -115,26 +118,51 @@ namespace VeterinerKlinikSistemi.Data
                 },
                 new EvcilHayvan
                 {
-                    Ad = "Karabaş", Tur = "Köpek", Irk = "Kangal", DogumTarihi = new(2022, 6, 1), Kilo = 48m, SahipId = ayse.Id,
+                    Ad = "Karabaş",
+                    Tur = "Köpek",
+                    Irk = "Kangal",
+                    DogumTarihi = new(2022, 6, 1),
+                    Kilo = 48m,
+                    SahipId = ayse.Id,
                     AsiKayitlari = { YeniAsi("Kuduz Aşısı", bugun.AddMonths(-10), bugun.AddMonths(2), true) }
                 },
                 new EvcilHayvan
                 {
-                    Ad = "Zeytin", Tur = "Kedi", Irk = "British Shorthair", DogumTarihi = new(2024, 2, 10), Kilo = 3.8m, SahipId = can.Id,
+                    Ad = "Zeytin",
+                    Tur = "Kedi",
+                    Irk = "British Shorthair",
+                    DogumTarihi = new(2024, 2, 10),
+                    Kilo = 3.8m,
+                    SahipId = can.Id,
                     AsiKayitlari = { YeniAsi("Karma Aşı", bugun.AddMonths(-13), bugun.AddMonths(-1), false) }
                 },
                 new EvcilHayvan
                 {
-                    Ad = "Limon", Tur = "Kuş", Irk = "Muhabbet Kuşu", DogumTarihi = new(2025, 3, 5), Kilo = 0.05m, SahipId = merve.Id
+                    Ad = "Limon",
+                    Tur = "Kuş",
+                    Irk = "Muhabbet Kuşu",
+                    DogumTarihi = new(2025, 3, 5),
+                    Kilo = 0.05m,
+                    SahipId = merve.Id
                 },
                 new EvcilHayvan
                 {
-                    Ad = "Fındık", Tur = "Tavşan", Irk = "Hollanda Lop", DogumTarihi = new(2024, 8, 20), Kilo = 1.9m, SahipId = merve.Id,
+                    Ad = "Fındık",
+                    Tur = "Tavşan",
+                    Irk = "Hollanda Lop",
+                    DogumTarihi = new(2024, 8, 20),
+                    Kilo = 1.9m,
+                    SahipId = merve.Id,
                     AsiKayitlari = { YeniAsi("Miksomatozis Aşısı", bugun.AddMonths(-5), bugun.AddMonths(1), true) }
                 },
                 new EvcilHayvan
                 {
-                    Ad = "Max", Tur = "Köpek", Irk = "Golden Retriever", DogumTarihi = new(2021, 11, 15), Kilo = 31.5m, SahipId = emre.Id,
+                    Ad = "Max",
+                    Tur = "Köpek",
+                    Irk = "Golden Retriever",
+                    DogumTarihi = new(2021, 11, 15),
+                    Kilo = 31.5m,
+                    SahipId = emre.Id,
                     AsiKayitlari =
                     {
                         YeniAsi("Karma Aşı", bugun.AddMonths(-6), bugun.AddMonths(6), true),
@@ -149,6 +177,7 @@ namespace VeterinerKlinikSistemi.Data
         private static AsiKaydi YeniAsi(string ad, DateOnly yapildigi, DateOnly sonrakiDoz, bool onayli) =>
             new() { AsiAdi = ad, YapildigiTarih = yapildigi, SonrakiDozTarihi = sonrakiDoz, VeterinerOnayliMi = onayli };
 
+        // Kullanıcıyı oluşturup rolünü atar
         private static async Task<AppUser> KullaniciEkleAsync(
             UserManager<AppUser> userManager, string ad, string soyad, string eposta, string? telefon, string rol)
         {
@@ -173,6 +202,7 @@ namespace VeterinerKlinikSistemi.Data
             return kullanici;
         }
 
+        // Hekim hesabı, hekim profili ve çalışma günleri birlikte eklenir
         private static async Task HekimEkleAsync(
             ApplicationDbContext context, UserManager<AppUser> userManager, Klinik klinik,
             string ad, string soyad, string eposta, string uzmanlik, IEnumerable<Hizmet> hizmetler,
@@ -196,7 +226,8 @@ namespace VeterinerKlinikSistemi.Data
             }
 
             context.VeterinerHekimler.Add(hekim);
-            klinik.SahipUserId ??= kullanici.Id; // Sahibi olmayan kliniğe eklenen ilk hekim klinik sahibi olur
+            // Sahibi olmayan klinikte ilk eklenen hekim sahip olur
+            klinik.SahipUserId ??= kullanici.Id;
         }
     }
 }

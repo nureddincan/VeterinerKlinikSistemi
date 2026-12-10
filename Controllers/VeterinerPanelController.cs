@@ -7,6 +7,7 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
+    // Veteriner paneli. Klinik ayarları ayrıca klinik sahibi olmayı gerektirir
     [Authorize(Roles = "Veteriner")]
     public class VeterinerPanelController : Controller
     {
@@ -24,10 +25,11 @@ namespace VeterinerKlinikSistemi.Controllers
             _userManager = userManager;
         }
 
-        private string AktifKullaniciId() => _userManager.GetUserId(User)!; // Bu özel yöntem, denetleyici içinde aktif kullanıcının kimliğini almak için kullanılır. _userManager.GetUserId(User) ifadesi, ASP.NET Core Identity tarafından sağlanan User nesnesinden aktif kullanıcının benzersiz kimliğini alır ve bu kimlik, randevu ve klinik yönetimi işlemlerinde kullanılır.
+        // Giriş yapan hekimin Id'si
+        private string AktifKullaniciId() => _userManager.GetUserId(User)!;
 
-        // ==================== RANDEVU & MUAYENE YÖNETİMİ (TÜM HEKİMLER) ====================
 
+        // Hekimin randevuları, duruma göre filtrelenebilir
         [HttpGet]
         public async Task<IActionResult> Index(RandevuDurumu? durum = null)
         {
@@ -66,6 +68,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        // Bekleyen randevuyu onaylar veya reddeder
         public async Task<IActionResult> Onayla(int id)
         {
             var sonuc = await _randevuService.RandevuDurumGuncelleAsync(
@@ -88,6 +91,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        // Muayene notu yazılıp randevu tamamlanır
         public async Task<IActionResult> MuayeneTamamla(int randevuId, string? muayeneNotu)
         {
             var sonuc = await _randevuService.MuayeneTamamlaAsync(
@@ -99,6 +103,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        // Muayene sırasında aşı kaydı
         public async Task<IActionResult> AsiEkle(
     int randevuId,
     [Bind(Prefix = "YeniAsiFormu")] AsiKaydiEkleViewModel asiModel)
@@ -160,8 +165,8 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Detay), new { id = model.RandevuId });
         }
 
-        // ==================== KLİNİK SAHİBİ YÖNETİM PANELİ (YALNIZCA KLİNİK SAHİBİ) ====================
 
+        // Klinik sahibi değilse erişim engellenir
         [HttpGet]
         public async Task<IActionResult> KlinikAyarlari()
         {
@@ -200,7 +205,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(KlinikAyarlari));
             }
 
-            // IDOR Koruması: Formdan gelen Id yerine oturumdaki sahibin KlinikId'si zorlanır
+            // Formdan gelen Id'ye güvenilmez, sahibin kendi kliniği yazılır
             klinik.Id = sahipBilgi.Klinik.Id;
             var sonuc = await _klinikService.KlinikGuncelleAsync(klinik);
 
@@ -208,8 +213,8 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(KlinikAyarlari));
         }
 
-        // --- Hizmet & Fiyat Yönetimi ---
 
+        // Klinik sahibinin hizmet işlemleri
         [HttpGet]
         public async Task<IActionResult> HizmetEkle()
         {
@@ -235,6 +240,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // KlinikId formdan değil oturumdaki sahipten alınır
             hizmet.KlinikId = sahipBilgi.Klinik.Id;
             if (!ModelState.IsValid)
             {
@@ -264,8 +270,8 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // IDOR Koruması: Hizmet bu kliniğe mi ait?
             var hizmet = await _klinikService.HizmetGetirAsync(id);
+            // Başka kliniğin hizmeti düzenlenemez
             if (hizmet == null || hizmet.KlinikId != sahipBilgi.Klinik.Id)
             {
                 TempData["Hata"] = "Hizmet bulunamadı veya bu işlem için yetkiniz yok.";
@@ -336,8 +342,8 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(KlinikAyarlari));
         }
 
-        // --- Veteriner Hekim Kadrosu Yönetimi ---
 
+        // Yeni hekim doğrudan eklenmez, davet gönderilir
         [HttpGet]
         public async Task<IActionResult> HekimEkle()
         {
@@ -385,6 +391,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        // Bekleyen daveti iptal eder
         public async Task<IActionResult> DavetIptal(int id)
         {
             var (klinikSahibiMi, _, klinik) = await _randevuService.KlinikSahibiBilgisiGetirAsync(AktifKullaniciId());
@@ -398,6 +405,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(KlinikAyarlari));
         }
 
+        // Kendi kliniğindeki hekimin bilgilerini düzenler
         [HttpGet]
         public async Task<IActionResult> HekimDuzenle(int id)
         {
@@ -415,6 +423,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(KlinikAyarlari));
             }
 
+            // Haftalık program kayıtlı saatlerle doldurulur
             var haftalikProgram = VeterinerOlusturViewModel.VarsayilanHaftalikProgram();
             foreach (var gunItem in haftalikProgram)
             {
@@ -466,6 +475,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(KlinikAyarlari));
             }
 
+            // Hekim başka kliniğe taşınamasın
             model.KlinikId = sahipBilgi.Klinik.Id;
 
             if (!ModelState.IsValid)
@@ -508,6 +518,7 @@ namespace VeterinerKlinikSistemi.Controllers
                 return RedirectToAction(nameof(KlinikAyarlari));
             }
 
+            // Klinik sahibi kendini silemez
             if (hekim.AppUserId == AktifKullaniciId())
             {
                 TempData["Hata"] = "Klinik sahibi kendi kaydını silemez.";

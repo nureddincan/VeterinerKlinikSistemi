@@ -1,10 +1,9 @@
-﻿@using Microsoft.AspNetCore.Identity
+﻿@* Tüm sayfaların ortak şablonu: menü, içerik ve script'ler *@
+@using Microsoft.AspNetCore.Identity
 @using VeterinerKlinikSistemi.Models.Entities
 @inject VeterinerKlinikSistemi.Services.IKlinikYonetimService KlinikService
 @inject UserManager<AppUser> UserManager
-@* Razor görünümüne ASP.NET Core Identity’nin kullanıcı yönetim servisini
-Dependency Injection yoluyla verir. Bu satır tek başına kullanıcıyı yüklemez;
-UserManager adlı servisi sayfada kullanıma hazırlar. *@
+@* UserManager menüde kullanıcı bilgisi için inject edilir *@
 @{
     // Menüde bulunulan sayfayı vurgulamak için aktif controller/action adları okunur
     var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -59,6 +58,7 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="klinikler">Klinikler</a>
                         </li>
+                        @* Menü bağlantıları kullanıcının rolüne göre gösterilir *@
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
@@ -124,6 +124,7 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
                             <div class="d-flex align-items-center gap-2 ms-lg-2">
                                 <span class="kullanici-rozet" title="@tamAd">@basHarfler</span>
                                 <span class="fw-semibold small text-truncate" style="max-width: 160px;">@tamAd</span>
+                                @* Çıkış POST formuyla yapılır *@
                                 <form asp-controller="Hesap" asp-action="CikisYap" method="post" class="ms-auto ms-lg-1">
                                     <button type="submit" class="btn btn-outline-secondary btn-sm">Çıkış</button>
                                 </form>
@@ -140,7 +141,7 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
         </nav>
     </header>
 
-    @* Ana sayfa kendi tam genişlikteki bölümlerini çizer; diğer sayfalar ortalanmış container içinde gösterilir *@
+    @* Ana sayfa tam genişlik, diğer sayfalar container içinde *@
     @if (ViewData["TamGenislik"] as bool? == true)
     {
         <main role="main" class="sayfa-icerik pt-0">
@@ -170,6 +171,7 @@ UserManager adlı servisi sayfada kullanıma hazırlar. *@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @* Sayfaların kendi script'leri buraya yerleşir *@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 

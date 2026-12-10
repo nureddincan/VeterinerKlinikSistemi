@@ -1,3 +1,4 @@
+@* Klinik sahibinin hekim düzenleme formu *@
 @model VeterinerKlinikSistemi.Models.ViewModels.VeterinerDuzenleViewModel
 @using VeterinerKlinikSistemi.Models.Entities
 @{
@@ -75,6 +76,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    @* [i] indeksli alanlar controller'a liste olarak geri döner *@
                                     @for (int i = 0; i < Model.CalismaSaatleri.Count; i++)
                                     {
                                         <tr>

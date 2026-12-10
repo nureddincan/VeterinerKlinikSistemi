@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
+    // ViewModel'ler formdaki alanları ve doğrulama kurallarını taşır
     public class GirisViewModel
     {
         [Required(ErrorMessage = "E-posta adresi zorunludur.")]

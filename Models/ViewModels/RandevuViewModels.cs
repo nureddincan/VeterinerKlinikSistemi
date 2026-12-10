@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
+    // Randevu alma formu
     public class RandevuOlusturViewModel
     {
         [Required(ErrorMessage = "Evcil hayvan seçimi zorunludur.")]
@@ -29,16 +30,17 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public TimeOnly BaslangicSaati { get; set; }
     }
 
-    // Üyenin mevcut randevusunu düzenlemesi için (Randevu Al formu ile aynı alanlar + randevu ID'si)
+    // Randevu erteleme formu
     public class RandevuDuzenleViewModel : RandevuOlusturViewModel
     {
-        public int Id { get; set; } // Düzenlenen randevunun ID'si
+        public int Id { get; set; }
     }
 
+    // Randevu saati seçeneği
     public class UygunSaatSlotDto
     {
-        public string Baslangic { get; set; } = string.Empty; // "09:30"
-        public string Bitis { get; set; } = string.Empty;     // "10:00"
+        public string Baslangic { get; set; } = string.Empty;
+        public string Bitis { get; set; } = string.Empty;
         public bool MusaitMi { get; set; }
     }
 }

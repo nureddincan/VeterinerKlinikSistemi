@@ -7,9 +7,10 @@ using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Api
 {
-    [ApiController] // API denetleyici sınıfı
-    [Route("api/raporlar")] // API rotası: /api/raporlar
-    [Authorize(Roles = "Admin,Veteriner")] // Sadece Admin ve Veteriner rollerine sahip kullanıcılar erişebilir
+    // Rapor API'si, yalnızca Admin ve Veteriner
+    [ApiController]
+    [Route("api/raporlar")]
+    [Authorize(Roles = "Admin,Veteriner")]
     public class RaporlarApiController : ControllerBase
     {
         private readonly IApiRaporService _apiRaporService;
@@ -27,18 +28,18 @@ namespace VeterinerKlinikSistemi.Api
 
 
 
-        // GET: /api/raporlar/klinik-ozet?klinikId=1&baslangic=2026-11-01&bitis=2026-12-31
+        // GET /api/raporlar/klinik-ozet?klinikId=1
         [HttpGet("klinik-ozet")]
         [ProducesResponseType(typeof(KlinikRaporApiDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)] // Belirtilen klinik bulunamazsa 404 Not Found döner
-        [ProducesResponseType(StatusCodes.Status403Forbidden)] // Veteriner hekim, çalışmadığı klinik için rapor talep ederse 403 Forbidden döner
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
 
         public async Task<IActionResult> GetKlinikOzet(
             [FromQuery] int klinikId,
             [FromQuery] DateOnly? baslangic,
             [FromQuery] DateOnly? bitis)
         {
-            // Admin tüm klinikleri, veteriner hekim yalnızca çalıştığı kliniği görebilir
+            // Veteriner yalnızca kendi kliniğinin raporunu görebilir
             if (!User.IsInRole("Admin"))
             {
                 var bilgi = await _randevuService.KlinikSahibiBilgisiGetirAsync(_userManager.GetUserId(User)!);

@@ -1,3 +1,4 @@
+@* Klinik sahibi: bilgiler, hizmetler, hekimler, davetler *@
 @model VeterinerKlinikSistemi.Models.ViewModels.KlinikSahibiAyarlarViewModel
 @{
     ViewData["Title"] = "Klinik Ayarlarım";
@@ -200,6 +201,7 @@
                             <tbody>
                                 @foreach (var davet in Model.BekleyenDavetler)
                                 {
+                                    // Hekime iletilecek davet bağlantısı
                                     var davetUrl = Url.Action("Kabul", "Davet", new { token = davet.Token }, Context.Request.Scheme);
                                     <tr>
                                         <td class="ps-3 fw-semibold">@davet.DavetEdilenEmail</td>

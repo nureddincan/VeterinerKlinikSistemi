@@ -8,6 +8,7 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
+    // Üyenin randevu işlemleri
     [Authorize(Roles = "Uye")]
     public class RandevuController : Controller
     {
@@ -30,18 +31,16 @@ namespace VeterinerKlinikSistemi.Controllers
 
         private string AktifKullaniciId() => _userManager.GetUserId(User)!;
 
-        // Üyenin Tüm Randevuları
         public async Task<IActionResult> Index()
         {
             var randevular = await _randevuService.UyeninRandevulariniGetirAsync(AktifKullaniciId());
             return View(randevular);
         }
 
-        // Randevu Alma Ekranı
+        // Hayvanı olmayan üye randevu alamaz
         [HttpGet]
         public async Task<IActionResult> Al(int? klinikId)
         {
-            // klinikId: ana sayfadaki klinik kartından gelindiyse o klinik önceden seçili gelir
             var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
             if (!hayvanlar.Any())
             {
@@ -53,6 +52,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View(new RandevuOlusturViewModel { KlinikId = klinikId ?? 0 });
         }
 
+        // İş kuralları serviste kontrol edilir, hata mesajı forma yazılır
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Al(RandevuOlusturViewModel model)
@@ -77,7 +77,6 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Randevu Düzenleme Ekranı (Randevu Al formu düzenleme modunda kullanılır)
         [HttpGet]
         public async Task<IActionResult> Duzenle(int id)
         {
@@ -117,6 +116,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Randevu silinmez, iptal durumuna alınır
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> IptalEt(int id)
@@ -126,13 +126,13 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ==================== AJAX YARDIMCI UÇLARI ====================
 
+        // Aşağıdaki üç metot sayfadaki JavaScript'e JSON döner (klinik -> hizmet -> hekim -> saat)
         [HttpGet]
         public async Task<IActionResult> KliniginHizmetleri(int klinikId)
         {
             var hizmetler = await _randevuService.KliniginHizmetleriniGetirAsync(klinikId);
-            return Json(hizmetler.Select(h => new // Belirli bir klinik için hizmetleri döndüren asenkron eylem yöntemi. Bu metod, klinik kimliği parametresini alır ve bu kriterlere göre hizmetleri filtreler. FromQuery özniteliği, parametrenin URL sorgu dizesinden alınacağını belirtir.
+            return Json(hizmetler.Select(h => new
             {
                 id = h.Id,
                 ad = h.Ad,
@@ -144,7 +144,7 @@ namespace VeterinerKlinikSistemi.Controllers
         [HttpGet]
         public async Task<IActionResult> HizmetinHekimleri(int klinikId, int hizmetId)
         {
-            var hekimler = await _randevuService.HizmetiVerenHekimleriGetirAsync(klinikId, hizmetId); // Belirli bir klinik ve hizmet için veteriner hekimleri döndüren asenkron eylem yöntemi. Bu metod, klinik kimliği ve hizmet kimliği parametrelerini alır ve bu kriterlere göre veteriner hekimleri filtreler. FromQuery özniteliği, parametrelerin URL sorgu dizesinden alınacağını belirtir.
+            var hekimler = await _randevuService.HizmetiVerenHekimleriGetirAsync(klinikId, hizmetId);
             return Json(hekimler.Select(v => new
             {
                 id = v.Id,
@@ -153,11 +153,11 @@ namespace VeterinerKlinikSistemi.Controllers
             }));
         }
 
+        // haricRandevuId: ertelerken randevunun kendi saati dolu sayılmasın
         [HttpGet]
         public async Task<IActionResult> UygunSaatler(int veterinerHekimId, int hizmetId, DateOnly tarih, int? haricRandevuId = null)
         {
-            // Düzenleme modunda randevunun kendi saati "dolu" görünmesin. Yalnızca kullanıcının kendi
-            // düzenlenebilir randevusu hariç tutulabilir (başka üyenin randevu ID'si yazılırsa yok sayılır).
+            // Randevu bu üyeye ait değilse parametre yok sayılır
             if (haricRandevuId.HasValue)
             {
                 var (sahipliModel, _) = await _randevuService.UyeRandevuDuzenleModeliGetirAsync(
@@ -177,6 +177,7 @@ namespace VeterinerKlinikSistemi.Controllers
             });
         }
 
+        // Formdaki açılır listeler
         private async Task DropdownlariDoldurAsync(List<EvcilHayvan> hayvanlar)
         {
             ViewBag.Hayvanlar = new SelectList(hayvanlar, "Id", "Ad");

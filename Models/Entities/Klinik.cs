@@ -1,10 +1,11 @@
-using System.ComponentModel.DataAnnotations; // Doğrulama özniteliklerini kullanmak için gerekli namespace
+using System.ComponentModel.DataAnnotations;
 
-namespace VeterinerKlinikSistemi.Models.Entities // Bu namespace altında Klinik sınıfını tanımlıyoruz
+namespace VeterinerKlinikSistemi.Models.Entities
 {
+    // Veteriner kliniği
     public class Klinik
     {
-        public int Id { get; set; } // Klinik tablosunun birincil anahtarını temsil eden Id özelliği
+        public int Id { get; set; }
 
         [Required(ErrorMessage = "Klinik adı zorunludur.")]
         [StringLength(150)]
@@ -18,14 +19,14 @@ namespace VeterinerKlinikSistemi.Models.Entities // Bu namespace altında Klinik
         [StringLength(20)]
         public string Telefon { get; set; } = string.Empty;
 
-        public TimeOnly AcilisSaati { get; set; } = new TimeOnly(9, 0); // Varsayılan açılış saati 09:00 olarak ayarlanmıştır.
-        public TimeOnly KapanisSaati { get; set; } = new TimeOnly(18, 0); // Varsayılan kapanış saati 18:00 olarak ayarlanmıştır.
+        public TimeOnly AcilisSaati { get; set; } = new TimeOnly(9, 0);
+        public TimeOnly KapanisSaati { get; set; } = new TimeOnly(18, 0);
 
-        // Kliniğin sahibi olan kullanıcının Identity Kimliği
+        // Kliniği yöneten veteriner hesabı
         public string? SahipUserId { get; set; }
         public AppUser? Sahip { get; set; }
 
-        public ICollection<Hizmet> Hizmetler { get; set; } = new List<Hizmet>(); // Klinik tarafından sunulan hizmetlerin listesi
-        public ICollection<VeterinerHekim> VeterinerHekimler { get; set; } = new List<VeterinerHekim>(); // Klinikte çalışan veteriner hekimlerin listesi
+        public ICollection<Hizmet> Hizmetler { get; set; } = new List<Hizmet>();
+        public ICollection<VeterinerHekim> VeterinerHekimler { get; set; } = new List<VeterinerHekim>();
     }
 }

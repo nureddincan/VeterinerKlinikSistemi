@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinikSistemi.Models.Entities
 {
+    // Davetin durumu
     public enum DavetDurumu
     {
         Bekliyor = 0,
@@ -9,12 +10,14 @@ namespace VeterinerKlinikSistemi.Models.Entities
         IptalEdildi = 2
     }
 
+    // Klinik sahibinin başka bir hekime gönderdiği davet
     public class KlinikDavet
     {
         public int Id { get; set; }
 
         [Required]
         [StringLength(64)]
+        // Davet bağlantısındaki tahmin edilemeyen kod
         public string Token { get; set; } = Guid.NewGuid().ToString("N");
 
         public int KlinikId { get; set; }
@@ -29,13 +32,14 @@ namespace VeterinerKlinikSistemi.Models.Entities
         [StringLength(150)]
         public string UzmanlikAlani { get; set; } = string.Empty;
 
-        // Seçilen hizmet ID'leri ve haftalık çalışma programı JSON olarak saklanır
+        // Seçilen hizmetler ve saatler davet kabul edilene kadar JSON olarak tutulur
         public string SeciliHizmetIdlerJson { get; set; } = "[]";
         public string CalismaSaatleriJson { get; set; } = "[]";
 
         public DavetDurumu Durum { get; set; } = DavetDurumu.Bekliyor;
 
         public DateTime OlusturulmaTarihiUtc { get; set; } = DateTime.UtcNow;
+        // Davet 7 gün geçerli
         public DateTime SonGecerlilikTarihiUtc { get; set; } = DateTime.UtcNow.AddDays(7);
 
         [Required]

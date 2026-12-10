@@ -1,35 +1,37 @@
-using System.ComponentModel; // System.ComponentModel ad alanı, Windows Forms ve WPF uygulamalarında kullanılan bileşenlerin özelliklerini ve davranışlarını tanımlamak için kullanılır. Bu alan, özellikle veri bağlama, özelliklerin görüntülenmesi ve düzenlenmesi gibi konularda kullanılır.
-using System.Security.Claims; // ClaimsPrincipal: isteği yapan (anahtarın sahibi) kullanıcının kimliği
+using System.ComponentModel;
+using System.Security.Claims;
 using System.Text.Encodings.Web;
-using System.Text.Json; // System.Text.Json ad alanı, JSON verilerini işlemek için kullanılan sınıfları içerir. Bu alan, JSON verilerini serileştirme (serialize) ve serileştirilmiş JSON verilerini nesnelere dönüştürme (deserialize) işlemlerini gerçekleştirmek için kullanılır. JsonSerializer sınıfı, bu işlemleri kolaylaştırmak için çeşitli yöntemler sunar.
+using System.Text.Json;
 using System.Text.Unicode;
-using Microsoft.AspNetCore.Identity; // Microsoft.AspNetCore.Identity ad alanı, ASP.NET Core uygulamalarında kimlik doğrulama ve yetkilendirme işlemlerini yönetmek için kullanılan sınıfları içerir. Bu alan, kullanıcı yönetimi, rol yönetimi, şifre politikaları ve kimlik doğrulama süreçlerini kolaylaştırmak için çeşitli sınıflar ve arabirimler sağlar.
-using ModelContextProtocol.Server; // ModelContextProtocol.Server ad alanı, Model Context Protocol (MCP) sunucu tarafı işlevselliğini sağlayan sınıfları içerir. MCP, istemci ve sunucu arasında veri alışverişini ve araçların yönetimini kolaylaştırmak için kullanılan bir protokoldür. Bu alan, MCP sunucusunun yapılandırılması, araçların eklenmesi ve istemci isteklerinin işlenmesi gibi işlemleri yönetmek için gerekli sınıfları sağlar.
-using VeterinerKlinikSistemi.Models.Entities; // VeterinerKlinikSistemi.Models.Entities ad alanı, veteriner klinik sistemi uygulamasında kullanılan veri modellerini ve varlık sınıflarını içerir. Bu alan, uygulamanın veritabanı ile etkileşimde bulunmasını sağlayan sınıfları ve ilişkili özellikleri tanımlar. Örneğin, kullanıcılar, randevular, hayvanlar ve klinikler gibi temel varlıklar bu alanda tanımlanır.
-using VeterinerKlinikSistemi.Models.ViewModels; // VeterinerKlinikSistemi.Models.ViewModels ad alanı, veteriner klinik sistemi uygulamasında kullanılan ViewModel sınıflarını içerir. ViewModel'ler, kullanıcı arayüzü ile veri modelleri arasında veri aktarımını kolaylaştırmak için kullanılır. Bu alan, kullanıcıdan alınan verileri işlemek, doğrulamak ve uygun formatta sunmak için gerekli sınıfları sağlar.
-using VeterinerKlinikSistemi.Services; // VeterinerKlinikSistemi.Services ad alanı, veteriner klinik sistemi uygulamasında kullanılan servis sınıflarını içerir. Bu alan, uygulamanın iş mantığını ve veri işleme süreçlerini yönetmek için gerekli hizmetleri sağlar. Örneğin, randevu yönetimi, hayvan yönetimi ve raporlama gibi işlemler bu alandaki servisler aracılığıyla gerçekleştirilir.
+using Microsoft.AspNetCore.Identity;
+using ModelContextProtocol.Server;
+using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Models.ViewModels;
+using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Mcp
 {
-    [McpServerToolType] // MCP sunucusuna ait bir araç türünü belirtir. Bu attribute, MCP sunucusunun bu sınıfın bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
+    // MCP araçları: yapay zeka asistanının çağırabildiği metotlar
+    [McpServerToolType]
     public class VeterinerKlinikMcpTools
     {
-        private readonly IRandevuService _randevuService; // IRandevuService, randevu yönetimi ile ilgili işlemleri gerçekleştiren bir servis arabirimidir. Bu servis, randevuların oluşturulması, güncellenmesi, silinmesi ve uygun saatlerin hesaplanması gibi işlevleri sağlar. MCP araçları bu servis aracılığıyla randevu işlemlerini gerçekleştirebilir.
-        private readonly IHayvanService _hayvanService; // IHayvanService, hayvan yönetimi ile ilgili işlemleri gerçekleştiren bir servis arabirimidir. Bu servis, kullanıcıların sahip olduğu evcil hayvanların bilgilerini yönetmek, aşı kayıtlarını takip etmek ve hayvanlarla ilgili diğer işlemleri gerçekleştirmek için kullanılır. MCP araçları bu servis aracılığıyla hayvan verilerine erişebilir ve yönetebilir.
-        private readonly IApiRaporService _apiRaporService; // IApiRaporService, API raporlama ve veri çekme işlemlerini gerçekleştiren bir servis arabirimidir. Bu servis, sistemdeki kliniklerin, randevuların ve kullanıcıların verilerini raporlamak, filtrelemek ve DTO (Data Transfer Object) formatında sunmak için kullanılır. MCP araçları bu servis aracılığıyla sistem verilerini raporlayabilir ve analiz edebilir.
-        private readonly UserManager<AppUser> _userManager; // UserManager<AppUser>, ASP.NET Core Identity framework'ü tarafından sağlanan bir kullanıcı yönetim sınıfıdır. Bu sınıf, kullanıcıların oluşturulması, güncellenmesi, silinmesi, şifre yönetimi ve rol atamaları gibi işlemleri gerçekleştirmek için kullanılır. MCP araçları bu sınıf aracılığıyla kullanıcı hesaplarını yönetebilir ve doğrulama işlemlerini gerçekleştirebilir.
+        private readonly IRandevuService _randevuService;
+        private readonly IHayvanService _hayvanService;
+        private readonly IApiRaporService _apiRaporService;
+        private readonly UserManager<AppUser> _userManager;
 
-        private static readonly JsonSerializerOptions JsonAyarlari = new() // JsonSerializerOptions, JSON serileştirme ve serileştirilmiş JSON verilerini nesnelere dönüştürme işlemlerini yapılandırmak için kullanılan bir sınıftır. Bu örnekte, JsonAyarlari adında bir JsonSerializerOptions nesnesi oluşturulmuş ve WriteIndented özelliği true olarak ayarlanmıştır. Bu, JSON çıktısının daha okunabilir olması için girintili (indented) formatta yazılmasını sağlar. MCP araçları bu ayarları kullanarak JSON verilerini serileştirebilir ve daha anlaşılır bir şekilde sunabilir.
+        // Türkçe karakterler JSON'da bozulmasın
+        private static readonly JsonSerializerOptions JsonAyarlari = new()
         {
             WriteIndented = true,
-            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) // Türkçe karakterler \u kodu yerine doğrudan yazılır
+            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
         };
 
         public VeterinerKlinikMcpTools(
             IRandevuService randevuService,
             IHayvanService hayvanService,
             IApiRaporService apiRaporService,
-            UserManager<AppUser> userManager) // Araçların kullandığı servisler web sayfaları ve REST API ile ortaktır
+            UserManager<AppUser> userManager)
         {
             _randevuService = randevuService;
             _hayvanService = hayvanService;
@@ -37,21 +39,20 @@ namespace VeterinerKlinikSistemi.Mcp
             _userManager = userManager;
         }
 
-        // Kimlik doğrulama Program.cs + McpAnahtarDogrulama tarafından yapılır.
-        // Araçlara gelen ClaimsPrincipal parametresini MCP SDK doldurur; yapay zekâ bu parametreyi göremez ve değiştiremez.
 
-        // ==================== MCP ARAÇLARI (TOOLS) ====================
 
-        [McpServerTool(Name = "klinikleri_listele")] // MCP sunucusuna ait bir araç (tool) olduğunu belirtir ve bu aracın adını "klinikleri_listele" olarak tanımlar. MCP istemcileri bu araç adını kullanarak sunucuya istek gönderebilir ve ilgili işlemi gerçekleştirebilir. Bu attribute, MCP sunucusunun bu metodun bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
-        [Description("Sistemdeki aktif veteriner kliniklerini, adreslerini, çalışma saatlerini ve sundukları hizmetleri (ID, süre, ücret) listeler.")] // MCP aracının açıklamasını belirtir. Bu açıklama, MCP istemcilerinde aracın ne işe yaradığını ve hangi bilgileri sunduğunu kullanıcıya anlatmak için kullanılır. Açıklama, aracın işlevselliğini ve kullanım amacını net bir şekilde ifade eder.
+        // Description metinlerini asistan okuyup hangi aracı çağıracağına karar verir
+        [McpServerTool(Name = "klinikleri_listele")]
+        [Description("Sistemdeki aktif veteriner kliniklerini, adreslerini, çalışma saatlerini ve sundukları hizmetleri (ID, süre, ücret) listeler.")]
         public async Task<string> KlinikleriListeleAsync(
-            [Description("İsteğe bağlı klinik adı veya adres arama kelimesi")] string arama = "") // MCP aracının parametresini belirtir ve bu parametrenin açıklamasını sağlar. Bu parametre, kullanıcı tarafından isteğe bağlı olarak klinik adı veya adres arama kelimesi girilmesini sağlar. Eğer kullanıcı bu parametreyi boş bırakırsa, tüm klinikler listelenir. MCP istemcileri bu parametreyi kullanarak sunucuya istek gönderebilir ve ilgili klinikleri filtreleyebilir.
+            [Description("İsteğe bağlı klinik adı veya adres arama kelimesi")] string arama = "")
         {
-            var klinikler = await _apiRaporService.KlinikleriFiltreleAsync(arama, null); // IApiRaporService servisinin KlinikleriFiltreleAsync metodunu çağırır ve kliniklerin filtrelenmiş listesini alır. Bu metod, isteğe bağlı olarak klinik adı veya adres arama kelimesine göre klinikleri filtreler ve sonuçları döndürür. MCP aracının çalıştığı ortamda bu servis aracılığıyla klinik verilerine erişilir ve kullanıcıya sunulur.
-            return JsonSerializer.Serialize(klinikler, JsonAyarlari); // Filtrelenmiş klinik listesini JSON formatında serileştirir ve MCP istemcisine döndürür. JsonSerializer.Serialize metodu, klinik verilerini JSON formatına dönüştürür ve JsonAyarlari ile belirtilen ayarları kullanır. Bu sayede MCP istemcileri, klinik verilerini kolayca okuyabilir ve işleyebilir.
+            var klinikler = await _apiRaporService.KlinikleriFiltreleAsync(arama, null);
+            return JsonSerializer.Serialize(klinikler, JsonAyarlari);
         }
 
-        [McpServerTool(Name = "uygun_saatler")] // MCP sunucusuna ait bir araç (tool) olduğunu belirtir ve bu aracın adını "uygun_saatler" olarak tanımlar. MCP istemcileri bu araç adını kullanarak sunucuya istek gönderebilir ve ilgili işlemi gerçekleştirebilir. Bu attribute, MCP sunucusunun bu metodun bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
+        // Okuma aracı: boş hekim ve saatler
+        [McpServerTool(Name = "uygun_saatler")]
         [Description("Bir hizmet ve tarih için o gün boş saati olan veteriner hekimleri ve saatlerini listeler. Randevu oluşturmadan önce çağrılır; hizmetId klinikleri_listele aracından alınır.")]
         public async Task<string> UygunSaatlerAsync(
             [Description("Alınmak istenen hizmetin ID numarası")] int hizmetId,
@@ -66,13 +67,12 @@ namespace VeterinerKlinikSistemi.Mcp
                 }, JsonAyarlari);
             }
 
-            // Önce bu hizmeti veren ve o gün çalışan hekimler bulunur (REST API ile aynı servis)
+            // Önce o hizmeti o gün veren hekimler bulunur, sonra boş saatleri hesaplanır
             var adaylar = await _apiRaporService.VeterinerleriFiltreleAsync(null, null, hizmetId, parsedTarih.DayOfWeek);
 
             var hekimler = new List<object>();
             foreach (var hekim in adaylar)
             {
-                // Boş saatler web sayfasındaki ile aynı kurallarla hesaplanır
                 var sonuc = await _randevuService.UygunSaatleriHesaplaAsync(hekim.Id, hizmetId, parsedTarih);
                 var bosSaatler = sonuc.Saatler.Where(x => x.MusaitMi).Select(x => x.Baslangic).ToList();
 
@@ -99,13 +99,13 @@ namespace VeterinerKlinikSistemi.Mcp
             }, JsonAyarlari);
         }
 
-        [McpServerTool(Name = "asi_takvimi")] // MCP sunucusuna ait bir araç (tool) olduğunu belirtir ve bu aracın adını "asi_takvimi" olarak tanımlar. MCP istemcileri bu araç adını kullanarak sunucuya istek gönderebilir ve ilgili işlemi gerçekleştirebilir. Bu attribute, MCP sunucusunun bu metodun bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
-        [Description("Yetkili kullanıcının sahip olduğu evcil hayvanları, ID bilgilerini, geçmiş aşı kayıtlarını ve yaklaşan sonraki doz tarihlerini getirir.")] // MCP aracının açıklamasını belirtir. Bu açıklama, MCP istemcilerinde aracın ne işe yaradığını ve hangi bilgileri sunduğunu kullanıcıya anlatmak için kullanılır. Açıklama, aracın işlevselliğini ve kullanım amacını net bir şekilde ifade eder.
-        public async Task<string> AsiTakvimiAsync(ClaimsPrincipal user) // Yalnızca anahtarın sahibi olan üyenin hayvanlarını ve aşı kayıtlarını getirir
+        // Okuma aracı: user parametresi anahtarın sahibidir, başkasının verisi gelmez
+        [McpServerTool(Name = "asi_takvimi")]
+        [Description("Yetkili kullanıcının sahip olduğu evcil hayvanları, ID bilgilerini, geçmiş aşı kayıtlarını ve yaklaşan sonraki doz tarihlerini getirir.")]
+        public async Task<string> AsiTakvimiAsync(ClaimsPrincipal user)
         {
             var kullanici = (await _userManager.GetUserAsync(user))!;
 
-            // Kullanıcının sahip olduğu evcil hayvanları ve aşı kayıtlarını getirir. IHayvanService servisinin KullanicininHayvanlariniGetirAsync metodunu çağırır ve kullanıcının sahip olduğu evcil hayvanların listesini alır. Bu metod, veritabanında kullanıcının sahip olduğu hayvanları sorgular ve ilgili bilgileri döndürür. MCP aracının çalıştığı ortamda bu servis aracılığıyla kullanıcıya ait evcil hayvan bilgilerine erişilir ve kullanıcıya sunulur.
             var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(kullanici.Id);
 
             var sonuc = hayvanlar.Select(h => new
@@ -133,8 +133,9 @@ namespace VeterinerKlinikSistemi.Mcp
             }, JsonAyarlari);
         }
 
-        [McpServerTool(Name = "randevu_olustur")] // MCP sunucusuna ait bir araç (tool) olduğunu belirtir ve bu aracın adını "randevu_olustur" olarak tanımlar. MCP istemcileri bu araç adını kullanarak sunucuya istek gönderebilir ve ilgili işlemi gerçekleştirebilir. Bu attribute, MCP sunucusunun bu metodun bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
-        [Description("Yetkili kullanıcının kendi evcil hayvanı için çakışma ve mesai kontrollerini yaparak yeni bir veteriner randevusu oluşturur. Randevu Bekliyor durumunda oluşur; oluşturulamazsa nedeni mesajda yazar.")] // MCP aracının açıklamasını belirtir. Bu açıklama, MCP istemcilerinde aracın ne işe yaradığını ve hangi bilgileri sunduğunu kullanıcıya anlatmak için kullanılır. Açıklama, aracın işlevselliğini ve kullanım amacını net bir şekilde ifade eder.
+        // Yazma aracı: web ile aynı servisi kullandığı için aynı kurallar geçerli
+        [McpServerTool(Name = "randevu_olustur")]
+        [Description("Yetkili kullanıcının kendi evcil hayvanı için çakışma ve mesai kontrollerini yaparak yeni bir veteriner randevusu oluşturur. Randevu Bekliyor durumunda oluşur; oluşturulamazsa nedeni mesajda yazar.")]
         public async Task<string> RandevuOlusturAsync(
             ClaimsPrincipal user,
             [Description("Evcil hayvanın ID numarası (asi_takvimi aracından)")] int evcilHayvanId,
@@ -173,8 +174,9 @@ namespace VeterinerKlinikSistemi.Mcp
             }, JsonAyarlari);
         }
 
-        [McpServerTool(Name = "randevularim")] // MCP sunucusuna ait bir araç (tool) olduğunu belirtir ve bu aracın adını "randevularim" olarak tanımlar. MCP istemcileri bu araç adını kullanarak sunucuya istek gönderebilir ve ilgili işlemi gerçekleştirebilir. Bu attribute, MCP sunucusunun bu metodun bir araç olduğunu anlamasını sağlar ve ilgili yapılandırmaları yapmasına olanak tanır.
-        [Description("Yetkili kullanıcının mevcut ve geçmiş tüm randevularını durumlarıyla birlikte listeler.")] // MCP aracının açıklamasını belirtir. Bu açıklama, MCP istemcilerinde aracın ne işe yaradığını ve hangi bilgileri sunduğunu kullanıcıya anlatmak için kullanılır. Açıklama, aracın işlevselliğini ve kullanım amacını net bir şekilde ifade eder.
+        // Okuma aracı: üyenin randevuları
+        [McpServerTool(Name = "randevularim")]
+        [Description("Yetkili kullanıcının mevcut ve geçmiş tüm randevularını durumlarıyla birlikte listeler.")]
         public async Task<string> RandevularimAsync(ClaimsPrincipal user)
         {
 

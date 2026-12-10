@@ -4,19 +4,21 @@ using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Data
 {
-    public static class DbSeeder // Veritabanını başlangıç verileriyle doldurmak için kullanılan yardımcı sınıf
+    // Her açılışta çalışır, var olan veriyi tekrar eklemez
+    public static class DbSeeder
     {
-        public static async Task TohumlaAsync(IServiceProvider hizmetSaglayici) // Veritabanını başlangıç verileriyle doldurmak için kullanılan asenkron yöntem. Asenkron olarak çalışır ve veritabanı işlemlerini engellemeden gerçekleştirir. 
+        public static async Task TohumlaAsync(IServiceProvider hizmetSaglayici)
         {
-            using var kapsam = hizmetSaglayici.CreateScope(); // Yeni bir hizmet kapsamı oluşturur. Bu, bağımlılıkların yaşam süresini yönetmek ve belirli bir işlem için gerekli hizmetleri almak için kullanılır.
-            var context = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>(); // ApplicationDbContext türünde bir hizmeti alır. Bu, veritabanı işlemlerini gerçekleştirmek için kullanılan Entity Framework Core bağlamını temsil eder.
-            var userManager = kapsam.ServiceProvider.GetRequiredService<UserManager<AppUser>>(); // UserManager<AppUser> türünde bir hizmeti alır. Bu, kullanıcı yönetimi işlemlerini gerçekleştirmek için kullanılan ASP.NET Core Identity'nin bir parçasıdır. Kullanıcı oluşturma, silme, şifre yönetimi gibi işlemleri sağlar.
-            var roleManager = kapsam.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(); // RoleManager<IdentityRole> türünde bir hizmeti alır. Bu, rol yönetimi işlemlerini gerçekleştirmek için kullanılan ASP.NET Core Identity'nin bir parçasıdır. Rol oluşturma, silme ve rol atama gibi işlemleri sağlar.
+            // DbContext Scoped olduğu için açılışta elle scope açılır
+            using var kapsam = hizmetSaglayici.CreateScope();
+            var context = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = kapsam.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var roleManager = kapsam.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            // Bekleyen migration varsa otomatik uygula
-            await context.Database.MigrateAsync(); // Veritabanında bekleyen migration'ları uygular. Bu, veritabanı şemasını güncel tutmak için kullanılır ve uygulamanın çalışması için gerekli tabloların ve ilişkilerin oluşturulmasını sağlar. 
+            // Bekleyen migration'ları uygular
+            await context.Database.MigrateAsync();
 
-            // 1. Sistemdeki 3 temel rolü oluştur
+            // Sistemdeki üç rol
             string[] roller = { "Admin", "Veteriner", "Uye" };
             foreach (var rolAdi in roller)
             {
@@ -26,6 +28,7 @@ namespace VeterinerKlinikSistemi.Data
                 }
             }
 
+            // Admin hesabı (öğrenci numarası / sau)
             string adminEmail = "b231210041@sakarya.edu.tr";
             var adminKullanici = await userManager.FindByEmailAsync(adminEmail);
 
@@ -40,6 +43,7 @@ namespace VeterinerKlinikSistemi.Data
                     EmailConfirmed = true
                 };
 
+                // Parola veritabanına hash'lenerek yazılır
                 var sonuc = await userManager.CreateAsync(adminKullanici, "sau");
                 if (sonuc.Succeeded)
                 {
@@ -47,7 +51,7 @@ namespace VeterinerKlinikSistemi.Data
                 }
             }
 
-            // 3. Örnek Klinik ve Hizmetler (Veritabanı boşsa eklenir)
+            // Hiç klinik yoksa ilk klinik, hizmetleri ve hekimi eklenir
             if (!await context.Klinikler.AnyAsync())
             {
                 var klinik = new Klinik
@@ -60,6 +64,7 @@ namespace VeterinerKlinikSistemi.Data
                 };
 
                 context.Klinikler.Add(klinik);
+                // Hizmetlere klinik.Id gerektiği için önce klinik kaydedilir
                 await context.SaveChangesAsync();
 
                 var muayene = new Hizmet
@@ -92,7 +97,6 @@ namespace VeterinerKlinikSistemi.Data
                 context.Hizmetler.AddRange(muayene, asi, disTemizligi);
                 await context.SaveChangesAsync();
 
-                // 4. Örnek Veteriner Hekim hesabı ve çalışma saatleri
                 string vetEmail = "veteriner@sakarya.edu.tr";
                 if (await userManager.FindByEmailAsync(vetEmail) == null)
                 {
@@ -121,7 +125,7 @@ namespace VeterinerKlinikSistemi.Data
                         };
 
 
-                        // Hafta içi 09:00 - 17:00 arası müsaitlik tanımla
+                        // Hekim hafta içi 09:00-17:00 çalışır
                         DayOfWeek[] haftaIci =
                         {
                             DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
@@ -140,7 +144,7 @@ namespace VeterinerKlinikSistemi.Data
 
                         context.VeterinerHekimler.Add(veteriner);
 
-                        // Örnek veteriner eklendikten hemen sonra:
+                        // Bu hekim aynı zamanda klinik sahibi
                         klinik.SahipUserId = vetKullanici.Id;
 
                         await context.SaveChangesAsync();
@@ -148,7 +152,7 @@ namespace VeterinerKlinikSistemi.Data
                 }
             }
 
-            // 5. Daha fazla örnek veri (klinik, hekim, hizmet, üye, evcil hayvan, aşı)
+            // Diğer örnek veriler (OrnekVeriler.cs)
             await OrnekVeriler.EkleAsync(context, userManager);
 
         }

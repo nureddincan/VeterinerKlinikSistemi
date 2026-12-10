@@ -14,7 +14,7 @@ public class HomeController : Controller
         _klinikService = klinikService;
     }
 
-    // Ana sayfa: kliniklerin çalışma saatleri ve hizmet/ücret listesi veritabanından gösterilir
+    // Ana sayfada klinikler listelenir
     public async Task<IActionResult> Index()
     {
         var klinikler = await _klinikService.TumKlinikleriGetirAsync();

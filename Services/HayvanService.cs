@@ -1,25 +1,28 @@
-using Microsoft.EntityFrameworkCore; // Entity Framework Core'un DbContext ve LINQ sorgularını kullanmak için gerekli namespace
-using VeterinerKlinikSistemi.Data; // Uygulamanın veri erişim katmanını temsil eden namespace, ApplicationDbContext sınıfını içerir
-using VeterinerKlinikSistemi.Models.Entities; // Evcil hayvan ve aşı kaydı gibi varlıkları içeren modellerin bulunduğu namespace
-using VeterinerKlinikSistemi.Models.ViewModels; // Evcil hayvan ve aşı kaydı ile ilgili form verilerini içeren view model'lerin bulunduğu namespace
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Models.ViewModels;
 
 namespace VeterinerKlinikSistemi.Services
 {
+    // Evcil hayvan, aşı ve fotoğraf işlemleri
     public class HayvanService : IHayvanService
     {
-        private readonly ApplicationDbContext _context; // Uygulamanın veri tabanına erişim sağlayan DbContext örneği, veritabanı işlemlerini gerçekleştirmek için kullanılır
-        private readonly IWebHostEnvironment _env; // Uygulamanın çalışma ortamını temsil eden IWebHostEnvironment örneği, dosya yolları ve web kök dizini gibi bilgileri almak için kullanılır
+        private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        private static readonly string[] IzinVerilenUzantilar = { ".jpg", ".jpeg", ".png", ".webp" }; // Yalnızca bu uzantılara sahip dosyaların yüklenmesine izin verilir
-        private const long MaksimumDosyaBoyutu = 5 * 1024 * 1024; // 5 MB // Maksimum dosya boyutu sınırı, yüklenen dosyanın boyutu bu değeri aşarsa hata döndürülür. Nasıl hesaplanır?: 5 MB = 5 * 1024 KB = 5 * 1024 * 1024 bytes
+        // Fotoğraf için izin verilen türler ve en fazla 5 MB
+        private static readonly string[] IzinVerilenUzantilar = { ".jpg", ".jpeg", ".png", ".webp" };
+        private const long MaksimumDosyaBoyutu = 5 * 1024 * 1024;
 
         public HayvanService(ApplicationDbContext context, IWebHostEnvironment env)
-        { // Dependency Injection ile ApplicationDbContext ve IWebHostEnvironment örneklerini alır ve sınıfın özel alanlarına atar. Bu sayede servis, veritabanı işlemleri ve dosya yönetimi için gerekli olan bağımlılıkları kullanabilir.
+        {
             _context = context;
             _env = env;
         }
 
-        public async Task<List<EvcilHayvan>> KullanicininHayvanlariniGetirAsync(string sahipId) // Belirli bir kullanıcının sahip olduğu evcil hayvanları getiren metot, sahipId parametresi ile çalışır
+        // Yalnızca bu üyenin hayvanları
+        public async Task<List<EvcilHayvan>> KullanicininHayvanlariniGetirAsync(string sahipId)
         {
             return await _context.EvcilHayvanlar
                 .Include(h => h.AsiKayitlari)
@@ -28,9 +31,8 @@ namespace VeterinerKlinikSistemi.Services
                 .ToListAsync();
         }
 
-        public async Task<EvcilHayvan?> HayvanDetayGetirAsync(int hayvanId, string sahipId) // Belirli bir evcil hayvanın detaylarını getiren metot, hayvanId ve sahipId parametreleri ile çalışır
+        public async Task<EvcilHayvan?> HayvanDetayGetirAsync(int hayvanId, string sahipId)
         {
-            // IDOR Koruması: Yalnızca SahipId eşleşiyorsa kayıt döner
             return await _context.EvcilHayvanlar
                 .Include(h => h.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
                 .Include(h => h.Randevular)
@@ -40,7 +42,7 @@ namespace VeterinerKlinikSistemi.Services
                 .FirstOrDefaultAsync(h => h.Id == hayvanId && h.SahipId == sahipId);
         }
 
-        public async Task<(bool Basarili, string Mesaj)> HayvanEkleAsync(EvcilHayvanFormViewModel model, string sahipId) // Yeni bir evcil hayvan ekleyen metot, model ve sahipId parametreleri ile çalışır
+        public async Task<(bool Basarili, string Mesaj)> HayvanEkleAsync(EvcilHayvanFormViewModel model, string sahipId)
         {
             if (model.DogumTarihi > DateOnly.FromDateTime(DateTime.Today))
             {
@@ -69,12 +71,13 @@ namespace VeterinerKlinikSistemi.Services
                 SahipId = sahipId
             };
 
+            // Add yalnızca işaretler, SaveChangesAsync veritabanına yazar
             _context.EvcilHayvanlar.Add(yeniHayvan);
             await _context.SaveChangesAsync();
             return (true, "Evcil hayvan kaydı başarıyla oluşturuldu.");
         }
 
-        public async Task<(bool Basarili, string Mesaj)> HayvanGuncelleAsync(EvcilHayvanFormViewModel model, string sahipId) // Mevcut bir evcil hayvanın bilgilerini güncelleyen metot, model ve sahipId parametreleri ile çalışır
+        public async Task<(bool Basarili, string Mesaj)> HayvanGuncelleAsync(EvcilHayvanFormViewModel model, string sahipId)
         {
             if (model.DogumTarihi > DateOnly.FromDateTime(DateTime.Today))
             {
@@ -97,6 +100,7 @@ namespace VeterinerKlinikSistemi.Services
                     return (false, yuklemeSonuc.HataVeyaYol);
                 }
 
+                // Yeni fotoğraf geldiyse eskisi diskten silinir
                 EskiFotografiSil(mevcut.FotoUrl);
                 mevcut.FotoUrl = yuklemeSonuc.HataVeyaYol;
             }
@@ -111,7 +115,8 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Evcil hayvan bilgileri güncellendi.");
         }
 
-        public async Task<(bool Basarili, string Mesaj)> HayvanSilAsync(int hayvanId, string sahipId) // Belirli bir evcil hayvanı silen metot, hayvanId ve sahipId parametreleri ile çalışır
+        // Sorguda sahipId olduğu için başkasının hayvanı silinemez
+        public async Task<(bool Basarili, string Mesaj)> HayvanSilAsync(int hayvanId, string sahipId)
         {
             var mevcut = await _context.EvcilHayvanlar
                 .FirstOrDefaultAsync(h => h.Id == hayvanId && h.SahipId == sahipId);
@@ -127,8 +132,8 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Evcil hayvan kaydı silindi.");
         }
 
-        // ==================== AŞI TAKVİMİ İŞLEMLERİ ====================
 
+        // Üyenin geçmiş aşı beyanı
         public async Task<(bool Basarili, string Mesaj)> AsiKaydiEkleAsync(GecmisAsiBeyaniViewModel model, string sahipId)
         {
             var hayvanSahibiMi = await _context.EvcilHayvanlar
@@ -149,7 +154,8 @@ namespace VeterinerKlinikSistemi.Services
             {
                 AsiAdi = model.AsiAdi.Trim(),
                 YapildigiTarih = model.YapildigiTarih,
-                SonrakiDozTarihi = null, // Sonraki doz yalnızca veteriner hekim tarafından belirlenir
+                SonrakiDozTarihi = null,
+                // Üye beyanı klinik onaylı sayılmaz
                 VeterinerOnayliMi = false,
                 EvcilHayvanId = model.EvcilHayvanId
             };
@@ -159,6 +165,7 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Geçmiş aşı beyanı takvime eklendi.");
         }
 
+        // Hekimin girdiği aşı klinik onaylı olur
         public async Task<(bool Basarili, string Mesaj)> VeterinerAsiKaydiEkleAsync(AsiKaydiEkleViewModel model)
         {
             var hayvanVarMi = await _context.EvcilHayvanlar
@@ -184,7 +191,7 @@ namespace VeterinerKlinikSistemi.Services
                 AsiAdi = model.AsiAdi.Trim(),
                 YapildigiTarih = model.YapildigiTarih,
                 SonrakiDozTarihi = model.SonrakiDozTarihi,
-                VeterinerOnayliMi = true, // Klinik resmi kaydı
+                VeterinerOnayliMi = true,
                 EvcilHayvanId = model.EvcilHayvanId
             };
 
@@ -204,6 +211,7 @@ namespace VeterinerKlinikSistemi.Services
                 return (false, "Aşı kaydı bulunamadı veya bu işlem için yetkiniz yok.");
             }
 
+            // Üye resmi kaydı silemez
             if (asi.VeterinerOnayliMi)
             {
                 return (false, "Klinik onaylı resmi aşı kayıtları hayvan sahibi tarafından silinemez.");
@@ -214,8 +222,7 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Aşı beyanı silindi.");
         }
 
-        // Hayvan sahibinin düzenleme formunu doldurmak için aşı beyanını getirir.
-        // IDOR Koruması: Yalnızca kullanıcının kendi hayvanına ait "Sahip Beyanı" kayıtları döner.
+        // Yalnızca kendi beyanı düzenlenebilir
         public async Task<AsiBeyaniDuzenleViewModel?> AsiBeyaniDuzenleModeliGetirAsync(int asiId, string sahipId)
         {
             var asi = await _context.AsiKayitlari
@@ -240,7 +247,6 @@ namespace VeterinerKlinikSistemi.Services
             };
         }
 
-        // Hayvan sahibi yalnızca kendi eklediği "Sahip Beyanı" kaydını güncelleyebilir; klinik onaylı kayıtlar değiştirilemez.
         public async Task<(bool Basarili, string Mesaj)> AsiBeyaniGuncelleAsync(AsiBeyaniDuzenleViewModel model, string sahipId)
         {
             var asi = await _context.AsiKayitlari
@@ -264,14 +270,12 @@ namespace VeterinerKlinikSistemi.Services
 
             asi.AsiAdi = model.AsiAdi.Trim();
             asi.YapildigiTarih = model.YapildigiTarih;
-            // EvcilHayvanId formdan alınmaz: kayıt başka bir hayvana taşınamaz.
 
             await _context.SaveChangesAsync();
             return (true, "Aşı beyanı güncellendi.");
         }
 
-        // Veteriner hekimin resmi (klinik onaylı) aşı kaydını güncellemesi.
-        // Yetki (randevu hekime mi ait, aşı o randevudaki hastaya mı ait) RandevuService içinde kontrol edilir.
+        // Hekim yalnızca klinik onaylı kaydı düzenler
         public async Task<(bool Basarili, string Mesaj)> VeterinerAsiKaydiGuncelleAsync(AsiKaydiDuzenleViewModel model)
         {
             var asi = await _context.AsiKayitlari
@@ -305,46 +309,48 @@ namespace VeterinerKlinikSistemi.Services
             return (true, "Klinik onaylı aşı kaydı güncellendi.");
         }
 
-        // ==================== DOSYA YARDIMCI METOTLARI ====================
 
-        private async Task<(bool Basarili, string HataVeyaYol)> FotografKaydetAsync(IFormFile dosya) // Evcil hayvan fotoğrafını kaydeden metot, dosya boyutu ve uzantısını kontrol eder, ardından dosyayı sunucuda belirli bir klasöre kaydeder ve dosyanın yolunu döndürür
+        private async Task<(bool Basarili, string HataVeyaYol)> FotografKaydetAsync(IFormFile dosya)
         {
             if (dosya.Length > MaksimumDosyaBoyutu)
             {
                 return (false, "Fotoğraf boyutu en fazla 5 MB olabilir.");
             }
 
-            var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant(); // Dosyanın uzantısını küçük harflerle alır ve geçerli uzantılarla karşılaştırmak için kullanılır
+            // Uzantı kontrolü
+            var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
             if (!IzinVerilenUzantilar.Contains(uzanti))
             {
                 return (false, "Yalnızca .jpg, .jpeg, .png veya .webp formatında fotoğraf yükleyebilirsiniz.");
             }
 
-            var yuklemeKlasoru = Path.Combine(_env.WebRootPath, "uploads", "hayvanlar"); // Fotoğrafların kaydedileceği klasörün tam yolunu oluşturur, WebRootPath ile web kök dizinine erişir ve "uploads/hayvanlar" alt klasörünü ekler
-            Directory.CreateDirectory(yuklemeKlasoru); // Klasör yoksa oluşturur, böylece dosya kaydedilmeden önce gerekli klasör yapısı hazır olur
+            var yuklemeKlasoru = Path.Combine(_env.WebRootPath, "uploads", "hayvanlar");
+            Directory.CreateDirectory(yuklemeKlasoru);
 
-            var benzersizAd = $"{Guid.NewGuid()}{uzanti}"; // Dosya adını benzersiz yapmak için GUID kullanır ve dosya uzantısını ekler, böylece aynı ada sahip dosyaların üzerine yazılmasını önler
-            var tamYol = Path.Combine(yuklemeKlasoru, benzersizAd); // Dosyanın tam yolunu oluşturur, böylece dosya kaydedileceği konumu belirler
+            // Aynı isimli dosyalar birbirini ezmesin diye Guid ile adlandırılır
+            var benzersizAd = $"{Guid.NewGuid()}{uzanti}";
+            var tamYol = Path.Combine(yuklemeKlasoru, benzersizAd);
 
-            await using var akis = new FileStream(tamYol, FileMode.Create); // Dosyayı oluşturmak ve yazmak için FileStream kullanır, FileMode.Create ile dosya yoksa oluşturur, varsa üzerine yazar
+            await using var akis = new FileStream(tamYol, FileMode.Create);
             await dosya.CopyToAsync(akis);
 
-            return (true, $"/uploads/hayvanlar/{benzersizAd}"); // Dosyanın web üzerinden erişilebilecek yolunu döndürür, böylece kullanıcılar fotoğrafı görüntüleyebilir veya indirebilir     
+            return (true, $"/uploads/hayvanlar/{benzersizAd}");
         }
 
-        private void EskiFotografiSil(string? fotoUrl) // Mevcut evcil hayvanın eski fotoğrafını silen metot, fotoUrl parametresi ile çalışır ve dosya sisteminde belirtilen yolu kontrol ederek dosyayı siler
+        // wwwroot altındaki dosyayı siler
+        private void EskiFotografiSil(string? fotoUrl)
         {
-            if (string.IsNullOrWhiteSpace(fotoUrl)) // Fotoğraf URL'si boş veya null ise silme işlemi yapılmaz, böylece gereksiz dosya silme hatalarının önüne geçilir
+            if (string.IsNullOrWhiteSpace(fotoUrl))
             {
                 return;
             }
 
-            var goreceliYol = fotoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar); // Fotoğraf URL'sini sunucu dosya sistemine uygun hale getirir, böylece Path.Combine ile doğru dosya yolunu oluşturabilir.
-            var tamYol = Path.Combine(_env.WebRootPath, goreceliYol); // Fotoğrafın tam yolunu oluşturur, WebRootPath ile web kök dizinine erişir ve göreceli yolu ekler
+            var goreceliYol = fotoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            var tamYol = Path.Combine(_env.WebRootPath, goreceliYol);
 
-            if (File.Exists(tamYol)) // Dosya mevcutsa silme işlemi yapılır, böylece dosya sisteminde gereksiz dosyaların birikmesi önlenir
+            if (File.Exists(tamYol))
             {
-                File.Delete(tamYol); // Dosyayı siler, böylece eski fotoğrafın sunucuda yer kaplaması engellenir
+                File.Delete(tamYol);
             }
         }
     }

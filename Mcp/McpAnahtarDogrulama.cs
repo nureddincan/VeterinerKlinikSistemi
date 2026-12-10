@@ -10,13 +10,14 @@ using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Mcp
 {
-    // /mcp adresine gelen istekteki kişisel anahtarı okur ve anahtarın sahibi olan üye olarak oturum açtırır.
+    // /mcp isteklerinde X-Mcp-Api-Key başlığını kontrol eden kimlik doğrulama
     public class McpAnahtarDogrulama : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        public const string Sema = "McpAnahtar";          // Kimlik doğrulama şemasının adı
-        public const string Baslik = "X-Mcp-Api-Key";     // İstemcinin anahtarı gönderdiği HTTP başlığı
-        public const string Saglayici = "Mcp";            // AspNetUserTokens tablosundaki LoginProvider değeri
-        public const string TokenAdi = "ApiAnahtari";     // AspNetUserTokens tablosundaki Name değeri
+        public const string Sema = "McpAnahtar";
+        public const string Baslik = "X-Mcp-Api-Key";
+        // Anahtar özetinin Identity'nin AspNetUserTokens tablosundaki adı
+        public const string Saglayici = "Mcp";
+        public const string TokenAdi = "ApiAnahtari";
 
         private readonly ApplicationDbContext _context;
         private readonly UserManager<AppUser> _userManager;
@@ -36,21 +37,23 @@ namespace VeterinerKlinikSistemi.Mcp
             _kimlikUretici = kimlikUretici;
         }
 
-        // Rastgele yeni bir anahtar üretir
+        // Rastgele 32 byte anahtar
         public static string AnahtarUret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-        // Veritabanında anahtarın kendisi değil SHA-256 özeti saklanır
+        // SHA-256 özeti: veritabanı sızsa da anahtar okunamaz
         public static string Ozet(string anahtar) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(anahtar.Trim())));
 
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
+            // Başlık yoksa kimlik yok, sonuç 401 olur
             var anahtar = Request.Headers[Baslik].ToString();
             if (string.IsNullOrWhiteSpace(anahtar))
             {
-                return AuthenticateResult.NoResult(); // Anahtar yok: 401
+                return AuthenticateResult.NoResult();
             }
 
+            // Gelen anahtarın özeti veritabanında aranır
             var ozet = Ozet(anahtar);
             var kayit = await _context.UserTokens.FirstOrDefaultAsync(t =>
                 t.LoginProvider == Saglayici && t.Name == TokenAdi && t.Value == ozet);
@@ -58,10 +61,10 @@ namespace VeterinerKlinikSistemi.Mcp
             var kullanici = kayit == null ? null : await _userManager.FindByIdAsync(kayit.UserId);
             if (kullanici == null)
             {
-                return AuthenticateResult.Fail("Geçersiz MCP anahtarı."); // 401
+                return AuthenticateResult.Fail("Geçersiz MCP anahtarı.");
             }
 
-            // Kullanıcının kimliği ve rolleri, siteye giriş yapmış gibi oluşturulur
+            // Üyenin kimliği ve rolleri oluşturulur
             var kimlik = await _kimlikUretici.CreateAsync(kullanici);
             return AuthenticateResult.Success(new AuthenticationTicket(kimlik, Scheme.Name));
         }

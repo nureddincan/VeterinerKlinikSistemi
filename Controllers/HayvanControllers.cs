@@ -7,28 +7,29 @@ using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
+    // Evcil hayvan ve aşı işlemleri, yalnızca üyeler
     [Authorize(Roles = "Uye")]
     public class HayvanController : Controller
     {
-        private readonly IHayvanService _hayvanService; // HayvanService'i kullanmak için bir alan tanımlıyoruz
-        private readonly UserManager<AppUser> _userManager; // UserManager'ı kullanmak için bir alan tanımlıyoruz
+        private readonly IHayvanService _hayvanService;
+        private readonly UserManager<AppUser> _userManager;
 
-        public HayvanController(IHayvanService hayvanService, UserManager<AppUser> userManager) // Constructor ile bağımlılıkları alıyoruz.
+        public HayvanController(IHayvanService hayvanService, UserManager<AppUser> userManager)
         {
             _hayvanService = hayvanService;
             _userManager = userManager;
         }
 
-        private string AktifKullaniciId() => _userManager.GetUserId(User)!; // Aktif kullanıcının ID'sini almak için bir yardımcı metot. Nasıl çalışır?: Kullanıcı oturum açmışsa, User nesnesi üzerinden kullanıcı ID'sini alır. Eğer kullanıcı oturum açmamışsa, null döner. User nereden geliyor?: User, Controller sınıfının bir özelliğidir ve oturum açmış kullanıcının bilgilerini içerir. Bu metot, aktif kullanıcının ID'sini almak için User nesnesini kullanır.
+        // Giriş yapan üyenin Id'si; servis her sorguda bunu kullanır
+        private string AktifKullaniciId() => _userManager.GetUserId(User)!;
 
-        // Hayvanlarım Listesi
         public async Task<IActionResult> Index()
         {
             var hayvanlar = await _hayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId());
             return View(hayvanlar);
         }
 
-        // Hayvan Detayı ve Aşı Takvimi
+        // Başkasının hayvanı istenirse null döner, 404 verilir
         public async Task<IActionResult> Detay(int id)
         {
             var hayvan = await _hayvanService.HayvanDetayGetirAsync(id, AktifKullaniciId());
@@ -47,6 +48,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View(new EvcilHayvanFormViewModel());
         }
 
+        // Doğrulama hatası varsa form geri gösterilir
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Ekle(EvcilHayvanFormViewModel model)
@@ -67,6 +69,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Formu mevcut bilgilerle doldurur
         [HttpGet]
         public async Task<IActionResult> Duzenle(int id)
         {
@@ -110,6 +113,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Silme GET ile değil POST ile yapılır
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Sil(int id)
@@ -119,8 +123,8 @@ namespace VeterinerKlinikSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ==================== AŞI TAKVİMİ İŞLEMLERİ ====================
 
+        // Üyenin kendi geçmiş aşı girişi
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AsiEkle(GecmisAsiBeyaniViewModel model)
@@ -139,7 +143,6 @@ namespace VeterinerKlinikSistemi.Controllers
         [HttpGet]
         public async Task<IActionResult> AsiDuzenle(int id)
         {
-            // IDOR Koruması: Servis yalnızca kullanıcının kendi "Sahip Beyanı" kaydını döndürür
             var model = await _hayvanService.AsiBeyaniDuzenleModeliGetirAsync(id, AktifKullaniciId());
             if (model == null)
             {

@@ -3,9 +3,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinikSistemi.Models.Entities
 {
+    // Üyeye ait evcil hayvan
     public class EvcilHayvan
     {
-        public int Id { get; set; } // EvcilHayvan tablosunun birincil anahtarını temsil eden Id özelliği
+        public int Id { get; set; }
 
         [Required(ErrorMessage = "Evcil hayvan adı zorunludur.")]
         [StringLength(80)]
@@ -13,7 +14,7 @@ namespace VeterinerKlinikSistemi.Models.Entities
 
         [Required(ErrorMessage = "Tür bilgisi zorunludur.")]
         [StringLength(50)]
-        public string Tur { get; set; } = string.Empty; // Örn: Kedi, Köpek, Kuş
+        public string Tur { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Irk bilgisi zorunludur.")]
         [StringLength(80)]
@@ -21,14 +22,15 @@ namespace VeterinerKlinikSistemi.Models.Entities
 
         public DateOnly DogumTarihi { get; set; }
 
-        [Column(TypeName = "decimal(6,2)")] // Toplam 6 basamak, virgülden sonra 2 basamak tutar.
-        [Range(0.05, 500, ErrorMessage = "Geçerli bir kilo giriniz.")] // Kilo 0.05 kg ile 500 kg arasında olmalıdır.
+        [Column(TypeName = "decimal(6,2)")]
+        [Range(0.05, 500, ErrorMessage = "Geçerli bir kilo giriniz.")]
         public decimal Kilo { get; set; }
 
         [StringLength(300)]
-        public string? FotoUrl { get; set; } // İsteğe bağlı fotoğraf yolu
+        // Fotoğrafın kendisi değil dosya yolu saklanır
+        public string? FotoUrl { get; set; }
 
-        // Hayvan sahibinin Identity kullanıcı kimliği
+        // Sahip (AppUser) yabancı anahtarı
         [Required]
         public string SahipId { get; set; } = string.Empty;
         public AppUser? Sahip { get; set; }

@@ -3,6 +3,7 @@ using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Models.ViewModels
 {
+    // Hekim panelindeki randevu satırı
     public class VeterinerRandevuListeItemViewModel
     {
         public int RandevuId { get; set; }
@@ -24,6 +25,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public string HizmetAdi { get; set; } = string.Empty;
     }
 
+    // Muayene ekranı: randevu, hayvan ve aşı geçmişi
     public class VeterinerRandevuDetayViewModel
     {
         public int RandevuId { get; set; }
@@ -56,6 +58,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public AsiKaydiEkleViewModel YeniAsiFormu { get; set; } = new();
     }
 
+    // Klinik sahibinin ayar sayfası
     public class KlinikSahibiAyarlarViewModel
     {
         public Klinik Klinik { get; set; } = new();
@@ -65,6 +68,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
         public List<KlinikDavet> BekleyenDavetler { get; set; } = new();
     }
 
+    // Hekim davet formu
     public class KlinikDavetOlusturViewModel
     {
         [Required(ErrorMessage = "Hekimin e-posta adresi zorunludur.")]
@@ -84,6 +88,7 @@ namespace VeterinerKlinikSistemi.Models.ViewModels
             VeterinerOlusturViewModel.VarsayilanHaftalikProgram();
     }
 
+    // Davet kabul sayfasında gösterilen bilgiler
     public class DavetOnayViewModel
     {
         public string Token { get; set; } = string.Empty;
