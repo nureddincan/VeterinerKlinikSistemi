@@ -118,7 +118,7 @@ namespace VeterinerKlinikSistemi.Mcp
             }
 
             var sonuc = await _randevuService.UygunSaatleriHesaplaAsync(
-                veterinerHekimId, hizmetId, parsedTarih); // IApiRaporService servisinin UygunSaatleriHesaplaAsync metodunu çağırır ve belirli bir veteriner hekim, hizmet ve tarih için uygun randevu saat aralıklarını hesaplar. Bu metod, randevu çakışmalarını ve mesai saatlerini dikkate alarak uygun saatleri belirler ve sonuçları döndürür. MCP aracının çalıştığı ortamda bu servis aracılığıyla uygun saatlere erişilir ve kullanıcıya sunulur.
+                veterinerHekimId, hizmetId, parsedTarih); // IRandevuService servisinin UygunSaatleriHesaplaAsync metodunu çağırır ve belirli bir veteriner hekim, hizmet ve tarih için uygun randevu saat aralıklarını hesaplar. Bu metod, veritabanında veteriner hekimin çalışma saatlerini, hizmet süresini ve mevcut randevuları dikkate alarak uygun saatleri belirler ve sonuçları döndürür. MCP aracının çalıştığı ortamda bu servis aracılığıyla uygun saatler hesaplanır ve kullanıcıya sunulur.
 
             return JsonSerializer.Serialize(new
             {

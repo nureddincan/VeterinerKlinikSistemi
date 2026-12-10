@@ -144,6 +144,7 @@ namespace VeterinerKlinikSistemi.Services
                 return (false, "Geçmiş aşı beyanında yapıldığı tarih bugünden ileri olamaz.");
             }
 
+
             var yeniAsi = new AsiKaydi
             {
                 AsiAdi = model.AsiAdi.Trim(),
@@ -171,6 +172,11 @@ namespace VeterinerKlinikSistemi.Services
             if (model.SonrakiDozTarihi.HasValue && model.SonrakiDozTarihi.Value <= model.YapildigiTarih)
             {
                 return (false, "Sonraki doz tarihi, aşının yapıldığı tarihten sonra olmalıdır.");
+            }
+
+            if (model.YapildigiTarih > DateOnly.FromDateTime(DateTime.Today))
+            {
+                return (false, "Aşı kaydı için yapıldığı tarih bugünden ileri olamaz.");
             }
 
             var yeniAsi = new AsiKaydi
@@ -279,6 +285,11 @@ namespace VeterinerKlinikSistemi.Services
             if (!asi.VeterinerOnayliMi)
             {
                 return (false, "Sahip beyanı kayıtları veteriner hekim tarafından düzenlenemez.");
+            }
+
+            if (model.YapildigiTarih > DateOnly.FromDateTime(DateTime.Today))
+            {
+                return (false, "Aşı kaydı için yapıldığı tarih bugünden ileri olamaz.");
             }
 
             if (model.SonrakiDozTarihi.HasValue && model.SonrakiDozTarihi.Value <= model.YapildigiTarih)

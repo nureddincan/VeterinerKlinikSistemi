@@ -33,11 +33,8 @@ namespace VeterinerKlinikSistemi.Api
             var klinik = await _apiRaporService.KlinikDetayDtoGetirAsync(id); // KlinikDetayDtoGetirAsync metodunu çağırarak, belirtilen id'ye sahip klinik bilgilerini alır. Bu metod, IApiRaporService arayüzü tarafından sağlanan bir hizmettir ve veritabanından klinik bilgilerini getirir.
             if (klinik == null) // Eğer klinik null ise, yani belirtilen id'ye sahip klinik bulunamadıysa, 404 Not Found yanıtı döndürülür. Bu, istemciye belirtilen klinik bulunamadığını bildirir.
             {   
-                // NotFound metodu, HTTP 404 yanıtını döndürür. Bu, istemciye belirtilen kaynağın bulunamadığını bildirir.
-                return NotFound(new { mesaj = "Klinik bulunamadı." });
-                // Bu yapı, anonim bir nesne oluşturur:
-                // mesaj: JSON nesnesindeki özellik/anahtar adı
-                // "Klinik bulunamadı.": O anahtarın değeri
+                // Problem metodu, standart ProblemDetails biçiminde HTTP 404 yanıtı döndürür. Mesaj "detail" alanında gider.
+                return Problem(detail: "Klinik bulunamadı.", statusCode: StatusCodes.Status404NotFound);
             }
 
             return Ok(klinik); // Eğer klinik bulunursa, 200 OK yanıtı döndürülür ve klinik bilgileri JSON formatında istemciye gönderilir. Bu, istemcinin belirtilen klinik bilgilerini almasını sağlar."

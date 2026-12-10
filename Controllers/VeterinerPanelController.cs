@@ -24,7 +24,7 @@ namespace VeterinerKlinikSistemi.Controllers
             _userManager = userManager;
         }
 
-        private string AktifKullaniciId() => _userManager.GetUserId(User)!;
+        private string AktifKullaniciId() => _userManager.GetUserId(User)!; // Bu özel yöntem, denetleyici içinde aktif kullanıcının kimliğini almak için kullanılır. _userManager.GetUserId(User) ifadesi, ASP.NET Core Identity tarafından sağlanan User nesnesinden aktif kullanıcının benzersiz kimliğini alır ve bu kimlik, randevu ve klinik yönetimi işlemlerinde kullanılır.
 
         // ==================== RANDEVU & MUAYENE YÖNETİMİ (TÜM HEKİMLER) ====================
 
@@ -192,6 +192,12 @@ namespace VeterinerKlinikSistemi.Controllers
             {
                 TempData["Hata"] = "Yetkisiz işlem.";
                 return RedirectToAction(nameof(Index));
+            }
+
+            if(ModelState.IsValid == false)
+            {
+                TempData["Hata"] = "Lütfen tüm alanları doğru şekilde doldurun.";
+                return RedirectToAction(nameof(KlinikAyarlari));
             }
 
             // IDOR Koruması: Formdan gelen Id yerine oturumdaki sahibin KlinikId'si zorlanır

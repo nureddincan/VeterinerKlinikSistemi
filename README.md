@@ -108,7 +108,7 @@ Veritabanı, aşağıdaki 36 temel iş kuralına sadık kalınarak tasarlanmış
 
 2.  Gizli Ayarları (User Secrets) Tanımlayın
 
-    Güvenlik gereği PostgreSQL şifresi ve MCP API anahtarı GitHub deposunda yer almaz. Proje klasöründe terminali açıp yerel gizli anahtarları tanımlayın (bağlantı dizesi anahtar adını Program.cs dosyanızdaki GetConnectionString(...) değerine göre — VarsayilanBaglanti veya DefaultConnection — kullanın):
+    Güvenlik gereği PostgreSQL şifresi ve MCP API anahtarı GitHub deposunda yer almaz. Proje klasöründe terminali açıp yerel gizli anahtarları tanımlayın (bağlantı dizesi anahtar adını Program.cs dosyanızdaki GetConnectionString(...) değerine göre — VarsayilanBaglanti — kullanın):
 
     ```bash
     dotnet user-secrets init

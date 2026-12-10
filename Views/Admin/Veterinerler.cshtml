@@ -53,7 +53,7 @@
                     <td>
                         <a asp-action="VeterinerDuzenle" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                         <form asp-action="VeterinerSil" asp-route-id="@vet.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('Bu veteriner hekimi ve kullanıcı hesabını silmek istediğinize emin misiniz?');">
+                              onsubmit="return confirm('Bu veteriner hekimi silmek istediğinize emin misiniz?');">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                         </form>
                     </td>

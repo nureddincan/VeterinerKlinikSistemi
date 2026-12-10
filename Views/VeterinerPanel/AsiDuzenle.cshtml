@@ -26,7 +26,7 @@
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
                             <label asp-for="YapildigiTarih" class="form-label"></label>
-                            <input asp-for="YapildigiTarih" type="date" class="form-control" />
+                            <input asp-for="YapildigiTarih" max="@DateTime.Today.ToString("yyyy-MM-dd")" type="date" class="form-control" />
                             <span asp-validation-for="YapildigiTarih" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">

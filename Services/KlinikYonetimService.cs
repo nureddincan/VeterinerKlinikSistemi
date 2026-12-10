@@ -371,15 +371,29 @@ namespace VeterinerKlinikSistemi.Services //
             }
 
             var bagliKullanici = veteriner.AppUser;
+
+            var sahipOlunanKlinikler = await _context.Klinikler
+                .Where(k => k.SahipUserId == veteriner.AppUserId)
+                .ToListAsync();
+            foreach (var klinik in sahipOlunanKlinikler)
+            {
+                klinik.SahipUserId = null;
+            }
+
             _context.VeterinerHekimler.Remove(veteriner);
             await _context.SaveChangesAsync();
 
             if (bagliKullanici != null)
             {
-                await _userManager.DeleteAsync(bagliKullanici);
+                await _userManager.RemoveFromRoleAsync(bagliKullanici, "Veteriner");
+                if (!await _userManager.IsInRoleAsync(bagliKullanici, "Uye"))
+                {
+                    await _userManager.AddToRoleAsync(bagliKullanici, "Uye");
+                }
+                await _userManager.UpdateSecurityStampAsync(bagliKullanici); // açık oturum yenilensin
             }
 
-            return (true, "Veteriner hekim ve kullanıcı hesabı silindi.");
+            return (true, "Veteriner hekim kaydı silindi; kullanıcı hesabı üye olarak korundu.");
         }
 
         private static (bool Gecerli, string HataMesaji) MusaitlikSaatleriniDogrula(

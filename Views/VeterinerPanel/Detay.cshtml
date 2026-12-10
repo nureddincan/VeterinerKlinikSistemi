@@ -125,7 +125,7 @@
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
                                 <label asp-for="YeniAsiFormu.YapildigiTarih" class="form-label"></label>
-                                <input asp-for="YeniAsiFormu.YapildigiTarih" type="date" class="form-control" required />
+                                <input asp-for="YeniAsiFormu.YapildigiTarih" max="@DateTime.Today.ToString("yyyy-MM-dd")" type="date" class="form-control" required />
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="YeniAsiFormu.SonrakiDozTarihi" class="form-label"></label>

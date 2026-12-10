@@ -26,7 +26,6 @@ namespace VeterinerKlinikSistemi.Data
                 }
             }
 
-            // NOT: Buradaki e-posta adresini kendi öğrenci numaranla değiştir!
             string adminEmail = "b231210041@sakarya.edu.tr";
             var adminKullanici = await userManager.FindByEmailAsync(adminEmail);
 
