@@ -108,7 +108,7 @@ Veritabanı, aşağıdaki 36 temel iş kuralına sadık kalınarak tasarlanmış
 
 2.  Gizli Ayarları (User Secrets) Tanımlayın
 
-    Güvenlik gereği PostgreSQL şifresi ve MCP API anahtarı GitHub deposunda yer almaz. Proje klasöründe terminali açıp yerel gizli anahtarları tanımlayın (bağlantı dizesi anahtar adını Program.cs dosyanızdaki GetConnectionString(...) değerine göre — VarsayilanBaglanti — kullanın):
+    Güvenlik gereği PostgreSQL şifresi GitHub deposunda yer almaz. Proje klasöründe terminali açıp yerel gizli anahtarları tanımlayın (bağlantı dizesi anahtar adını Program.cs dosyanızdaki GetConnectionString(...) değerine göre — VarsayilanBaglanti — kullanın):
 
     ```bash
     dotnet user-secrets init
@@ -116,10 +116,6 @@ Veritabanı, aşağıdaki 36 temel iş kuralına sadık kalınarak tasarlanmış
 
     ```bash
     dotnet user-secrets set "ConnectionStrings:VarsayilanBaglanti" "Host=localhost;Port=5432;Database=VeterinerKlinikDb;Username=postgres;Password=POSTGRES_SIFRENIZ"
-    ```
-
-    ```bash
-    dotnet user-secrets set "Mcp:ApiKey" "KENDI_GIZLI_ANAHTARINIZ"
     ```
 
 3.  Uygulamayı ve Veritabanını Başlatın
@@ -142,10 +138,46 @@ Veritabanı, aşağıdaki 36 temel iş kuralına sadık kalınarak tasarlanmış
     - Admin: b231210041@sakarya.edu.tr (DbSeeder.cs içinde değiştirebilirsiniz.) — Parola: sau
     - Örnek Veteriner / Klinik Sahibi: veteriner@sakarya.edu.tr — Parola: sau
 
-5.  (İsteğe Bağlı) MCP Sunucusunu Test Etme
+5.  Uygulama, yapay zekâ asistanlarının çağırabileceği bir MCP sunucusu içerir.
+    - **Adres:** `http://localhost:5273/mcp` (Streamable HTTP)
+    - **Yetkilendirme:** Her üye "MCP Anahtarım" sayfasından kişisel anahtar üretir ve `X-Mcp-Api-Key` başlığıyla gönderir. Araçlarda kişisel veriler yalnızca anahtarın sahibine aittir.
 
-    Uygulama çalışırken ikinci bir terminal açarak MCP Inspector arayüzünü başlatabilirsiniz:
+    | Araç                 | Parametreler                                                                           | Açıklama                                            |
+    | -------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------- |
+    | `klinikleri_listele` | `arama` (isteğe bağlı)                                                                 | Klinikler ve hizmetleri (ID, süre, ücret)           |
+    | `uygun_saatler`      | `hizmetId`, `tarih`                                                                    | O gün boş hekimler ve saatleri                      |
+    | `asi_takvimi`        | –                                                                                      | Üyenin hayvanları ve aşı kayıtları                  |
+    | `randevu_olustur`    | `evcilHayvanId`, `klinikId`, `hizmetId`, `veterinerHekimId`, `tarih`, `baslangicSaati` | "Bekliyor" durumunda randevu oluşturur (veri yazar) |
+    | `randevularim`       | –                                                                                      | Üyenin randevuları                                  |
 
-    ```bash
-    npx @modelcontextprotocol/inspector
+    ### MCP Inspector ile test
+    1. `dotnet run --launch-profile http`
+    2. `npx @modelcontextprotocol/inspector`
+    3. Transport: **Streamable HTTP**, URL: `http://localhost:5273/mcp`
+    4. Özel başlık olarak `X-Mcp-Api-Key` ve anahtarınızı ekleyip bağlanın.
+
+    ### VS Code ile kullanım
+
+    `.vscode/mcp.json` dosyasını oluşturun:
+
+    ```json
+    {
+      "inputs": [
+        {
+          "type": "promptString",
+          "id": "mcp-anahtari",
+          "description": "MCP anahtarınız",
+          "password": true
+        }
+      ],
+      "servers": {
+        "veteriner-klinik": {
+          "type": "http",
+          "url": "http://localhost:5273/mcp",
+          "headers": { "X-Mcp-Api-Key": "${input:mcp-anahtari}" }
+        }
+      }
+    }
     ```
+
+    Sunucuyu başlatıp sohbette (Agent modu) örneğin "Pamuk'un bir sonraki aşısı ne zaman?" diye sorun.

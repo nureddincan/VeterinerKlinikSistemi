@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.Mcp;
 using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Services;
 
@@ -64,12 +66,18 @@ builder.Services.AddMcpServer() // MCP sunucusunu ekler ve yapılandırır. Bu, 
     .WithHttpTransport() // MCP sunucusunun HTTP üzerinden iletişim kurmasını sağlar. Bu, MCP istemcilerinin HTTP protokolü kullanarak sunucuya bağlanmasını ve veri alışverişi yapmasını sağlar.
     .WithToolsFromAssembly(); // MCP sunucusuna, belirtilen derlemede (assembly) bulunan araçları ekler. Bu, MCP istemcilerinin bu araçları kullanabilmesini sağlar. Örneğin, VeterinerKlinikMcpTools.cs dosyasında tanımlanan araçlar bu şekilde MCP sunucusuna eklenir.
 
+// /mcp adresi site çerezini değil, üyeye özel MCP anahtarını kullanır
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtarDogrulama>(McpAnahtarDogrulama.Sema, null);
+
 builder.Services.AddAuthorization(options =>
 { // Yetkilendirme politikalarını yapılandırır. Bu, kullanıcıların belirli kaynaklara veya işlemlere erişim izinlerini kontrol etmek için kullanılır.
     options.AddPolicy("McpErisim", policy =>
     {
+        // Yalnızca geçerli bir MCP anahtarı olan "Uye" rolündeki kullanıcılar erişebilir
+        policy.AddAuthenticationSchemes(McpAnahtarDogrulama.Sema);
         policy.RequireAuthenticatedUser();
-        // MCP erişimi için kimlik doğrulaması gerektiren bir politika ekler. Bu, MCP istemcilerinin sunucuya bağlanmadan önce kimlik doğrulamasını tamamlamasını zorunlu kılar.
+        policy.RequireRole("Uye");
     });
 });
 

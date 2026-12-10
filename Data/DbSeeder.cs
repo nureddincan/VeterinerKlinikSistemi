@@ -148,6 +148,9 @@ namespace VeterinerKlinikSistemi.Data
                 }
             }
 
+            // 5. Daha fazla örnek veri (klinik, hekim, hizmet, üye, evcil hayvan, aşı)
+            await OrnekVeriler.EkleAsync(context, userManager);
+
         }
     }
 }

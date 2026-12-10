@@ -1,0 +1,29 @@
+﻿@model string?
+@{
+    ViewData["Title"] = "MCP Anahtarım";
+}
+
+<h2 class="mb-1">MCP Anahtarım</h2>
+<p class="text-muted">Yapay zekâ asistanınızı (VS Code, MCP Inspector vb.) hesabınıza bağlamak için kullanacağınız kişisel anahtar.</p>
+
+@if (Model != null)
+{
+    <div class="alert alert-success">
+        <strong>Yeni anahtarınız yalnızca şimdi gösteriliyor, kopyalayın:</strong>
+        <input class="form-control font-monospace mt-2" value="@Model" readonly onclick="this.select()" />
+    </div>
+}
+
+<ul>
+    <li>Sunucu adresi: <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/mcp")</code></li>
+    <li>HTTP başlığı: <code>X-Mcp-Api-Key</code></li>
+</ul>
+
+<form asp-action="McpAnahtariOlustur" method="post">
+    <button type="submit" class="btn btn-primary">@(ViewBag.AnahtarVarMi == true ? "Yeni Anahtar Oluştur" : "Anahtar Oluştur")</button>
+</form>
+
+@if (ViewBag.AnahtarVarMi == true)
+{
+    <p class="text-muted small mt-2">Yeni bir anahtar oluşturursanız önceki anahtar çalışmaz.</p>
+}

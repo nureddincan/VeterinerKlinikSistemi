@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using VeterinerKlinikSistemi.Mcp;
 using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Models.ViewModels;
 using VeterinerKlinikSistemi.Services;
@@ -148,6 +150,34 @@ namespace VeterinerKlinikSistemi.Controllers
         public IActionResult ErisimEngellendi()
         {
             return View();
+        }
+        // Üyenin, yapay zekâ asistanını (MCP) hesabına bağlamak için kullandığı kişisel anahtar sayfası
+        [Authorize(Roles = "Uye")]
+        [HttpGet]
+        public async Task<IActionResult> McpAnahtari()
+        {
+            var kullanici = await _userManager.GetUserAsync(User);
+            ViewBag.AnahtarVarMi = await _userManager.GetAuthenticationTokenAsync(
+                kullanici!, McpAnahtarDogrulama.Saglayici, McpAnahtarDogrulama.TokenAdi) != null;
+            return View();
+        }
+
+        [Authorize(Roles = "Uye")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> McpAnahtariOlustur()
+        {
+            var kullanici = await _userManager.GetUserAsync(User);
+            var anahtar = McpAnahtarDogrulama.AnahtarUret();
+
+            // Yalnızca özet kaydedilir; yeni anahtar oluşturulunca eskisi geçersiz olur
+            await _userManager.SetAuthenticationTokenAsync(
+                kullanici!, McpAnahtarDogrulama.Saglayici, McpAnahtarDogrulama.TokenAdi,
+                McpAnahtarDogrulama.Ozet(anahtar));
+
+            ViewBag.AnahtarVarMi = true;
+            return View("McpAnahtari", anahtar); // Anahtar yalnızca bu sayfada, bir kez gösterilir
         }
     }
 }
